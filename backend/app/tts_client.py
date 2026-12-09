@@ -17,16 +17,18 @@ TTS_URL = "https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthe
 
 
 class CosyVoiceTts:
-    def __init__(self, api_key: str, model: str = "cosyvoice-v2"):
+    def __init__(self, api_key: str, model: str = "cosyvoice-v2", rate: float = 1.2):
         self.api_key = api_key
         self.model = model
+        self.rate = rate
 
     def _synthesize_sync(self, text: str, voice_id: str) -> bytes:
         resp = requests.post(
             TTS_URL,
             json={"model": self.model,
                   "input": {"text": text, "voice": voice_id,
-                            "format": "pcm", "sample_rate": 24000}},
+                            "format": "pcm", "sample_rate": 24000,
+                            "rate": self.rate}},
             headers={"Authorization": f"Bearer {self.api_key}",
                      "Content-Type": "application/json"},
             timeout=60,
