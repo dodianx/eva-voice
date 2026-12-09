@@ -62,7 +62,7 @@ class AudioEngine(
         val track = AudioTrack.Builder()
             .setAudioAttributes(
                 AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setUsage(AudioAttributes.USAGE_MEDIA)  // 走扬声器外放；用 VOICE_COMMUNICATION 会被路由到听筒，拿远了听不见（2026-12-09 实测教训）
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build())
             .setAudioFormat(
