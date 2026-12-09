@@ -30,6 +30,11 @@ def _env(name: str, default: str) -> str:
 @dataclass(frozen=True)
 class Settings:
     glm_api_key: str = field(default_factory=lambda: _env("GLM_API_KEY", ""))
+    # 级联模式（ASR->文本模型->CosyVoice 克隆音色）用的百炼 Key 与开关
+    dashscope_api_key: str = field(default_factory=lambda: _env("DASHSCOPE_API_KEY", ""))
+    voice_pipeline: str = field(default_factory=lambda: _env("VOICE_PIPELINE", "realtime"))
+    llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "glm-4-flash"))
+    tts_model: str = field(default_factory=lambda: _env("TTS_MODEL", "cosyvoice-v2"))
     glm_ws_url: str = field(default_factory=lambda: _env(
         "GLM_WS_URL", "wss://open.bigmodel.cn/api/paas/v4/realtime"))
     glm_model: str = field(default_factory=lambda: _env("GLM_MODEL", "glm-realtime-flash"))
