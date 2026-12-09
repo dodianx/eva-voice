@@ -40,7 +40,8 @@ class CascadeSession:
         self.character: Character | None = None
         self.asr: ParaformerAsr | None = None
         self.llm = GlmChat(settings.glm_api_key, settings.llm_model)
-        self.tts = CosyVoiceTts(settings.dashscope_api_key, settings.tts_model)
+        self.tts = CosyVoiceTts(settings.dashscope_api_key, settings.tts_model,
+                                settings.tts_rate)
         self.history: list[dict] = []
         self._state = ""
         self._reply_task: asyncio.Task | None = None
