@@ -1,5 +1,26 @@
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+
+def _load_dotenv() -> None:
+    """把同目录上层的 .env 读进环境变量（已存在的变量优先，不覆盖）。
+
+    2026-12-09 Termux 实测教训：uvicorn 不带 --env-file 时没人加载 .env，
+    GLM_API_KEY 为空会直接被智谱以 401 拒绝，表现为"App 连得上但没声音"。
+    """
+    env_file = Path(__file__).resolve().parent.parent / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        os.environ.setdefault(key.strip(), value.strip())
+
+
+_load_dotenv()
 
 
 def _env(name: str, default: str) -> str:
