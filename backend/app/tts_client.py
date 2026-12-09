@@ -21,9 +21,10 @@ class CosyVoiceTts:
         self.api_key = api_key
         self.model = model
         self.rate = rate
+        self.session = requests.Session()  # 连接复用，省去每次 TLS 握手
 
     def _synthesize_sync(self, text: str, voice_id: str) -> bytes:
-        resp = requests.post(
+        resp = self.session.post(
             TTS_URL,
             json={"model": self.model,
                   "input": {"text": text, "voice": voice_id,
