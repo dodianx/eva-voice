@@ -30,57 +30,62 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 聊天式界面（仿微信/Muse 聊天）：
- * - 我的消息：右侧绿色气泡（打字直接上屏；说话的由 ASR 定稿上屏）
- * - Eva 的回复：左侧语音条气泡（点按重播），下方小字附文字稿
- * 通话中语音照常实时外放，语音条是同一段回复的录音副本，供回放。
+ * 聊天式主界面：
+ * - 顶栏：标题 + 右上角「设置」（后端地址/用户ID/清缓存都在设置页）
+ * - 中间：聊天气泡（我的在右绿气泡；Eva 在左，语音条 + 文字稿）
+ * - 底部：输入行（打字/发送/麦克风开关）+ 大号通话按钮
+ * 聊天记录本地保存（ChatStore），重开 App 还在。
  */
 class MainActivity : Activity() {
 
-    private lateinit var urlInput: EditText
-    private lateinit var userInput: EditText
     private lateinit var statusView: TextView
     private lateinit var chatBox: LinearLayout
     private lateinit var chatScroll: ScrollView
     private lateinit var msgInput: EditText
+    private lateinit var callBtn: Button
     private var inCall = false
+    private var micOn = true
 
     private var player: MediaPlayer? = null
     private var playingPath: String? = null
     private var playingBar: TextView? = null
-    private var pendingTyped: String? = null  // 刚打字发出的内容，抑制后端回显的重复气泡
+    private var pendingTyped: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 地址与用户ID自动记忆：首次默认本机后端，改过之后按上次的带出来
-        val prefs = getSharedPreferences("eva_prefs", MODE_PRIVATE)
-        urlInput = EditText(this).apply {
-            hint = "后端地址，如 ws://127.0.0.1:8000"
-            setText(prefs.getString("base_url", "ws://127.0.0.1:8000"))
+        val ver = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+        } catch (e: Exception) { "?" }
+
+        // ---------- 顶栏 ----------
+        val settingsBtn = Button(this).apply { text = "设置" }
+        settingsBtn.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
-        userInput = EditText(this).apply {
-            hint = "用户ID"
-            setText(prefs.getString("user_id", "u1"))
-        }
-        statusView = TextView(this).apply {
-            val ver = try {
-                packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
-            } catch (e: Exception) { "?" }
-            text = "Eva v$ver · 未通话"
-        }
-        val callBtn = Button(this).apply { text = "开始通话" }
-        callBtn.setOnClickListener {
-            if (inCall) {
-                stopService(Intent(this, VoiceService::class.java))
-                inCall = false
-                callBtn.text = "开始通话"
-                statusView.text = "已挂断"
-            } else {
-                ensurePermissions { fetchTokenAndStart(callBtn) }
-            }
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply {
+                text = "Eva"; textSize = 20f
+                setTextColor(Color.BLACK)
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "  v$ver"; textSize = 12f
+                setTextColor(Color.parseColor("#888888"))
+            })
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(settingsBtn)
         }
 
+        statusView = TextView(this).apply {
+            text = "未通话"
+            textSize = 12f
+            setTextColor(Color.parseColor("#888888"))
+        }
+
+        // ---------- 聊天区 ----------
         chatBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 24, 24, 24)
@@ -91,10 +96,31 @@ class MainActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
+        // 恢复本地保存的聊天记录
+        for (m in ChatStore.load(this)) {
+            when {
+                m.role == "user" -> addUserBubble(m.text)
+                m.kind == "voice" && File(m.wavPath).exists() ->
+                    addEvaVoiceBubble(m.text, m.wavPath, m.seconds)
+                m.text.isNotBlank() -> addEvaTextBubble(m.text)
+            }
+        }
 
+        // ---------- 底部输入行 ----------
         msgInput = EditText(this).apply { hint = "打字跟 Eva 说话…" }
         val sendBtn = Button(this).apply { text = "发送" }
-        var micOn = true
+        sendBtn.setOnClickListener {
+            val text = msgInput.text.toString().trim()
+            if (text.isEmpty()) return@setOnClickListener
+            if (!inCall || !VoiceService.sendTextInput(text)) {
+                Toast.makeText(this, "先开始通话再发消息", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            pendingTyped = text
+            addUserBubble(text)
+            ChatStore.append(this, ChatMsg("user", "text", text))
+            msgInput.text.clear()
+        }
         val micBtn = Button(this).apply { text = "🎤 开" }
         micBtn.setOnClickListener {
             if (!inCall) {
@@ -107,48 +133,76 @@ class MainActivity : Activity() {
                 statusView.text = if (micOn) "通话中 · 麦克风开" else "通话中 · 麦克风已关（只能打字）"
             }
         }
-        sendBtn.setOnClickListener {
-            val text = msgInput.text.toString().trim()
-            if (text.isEmpty()) return@setOnClickListener
-            if (!inCall || !VoiceService.sendTextInput(text)) {
-                Toast.makeText(this, "先开始通话再发消息", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            pendingTyped = text
-            addUserBubble(text)
-            msgInput.text.clear()
+        val inputRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(msgInput, LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(sendBtn)
+            addView(micBtn)
         }
 
-        // 我说话的内容（ASR 定稿）上屏；打字发出的已即时上屏，跳过回显
+        // ---------- 通话按钮（底部大按钮） ----------
+        callBtn = Button(this).apply {
+            text = "开始通话"
+            textSize = 18f
+            setTextColor(Color.WHITE)
+            background = roundBg("#07C160")
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 150).apply {
+                setMargins(0, 16, 0, 8)
+            }
+        }
+        callBtn.setOnClickListener {
+            if (inCall) {
+                stopService(Intent(this, VoiceService::class.java))
+                inCall = false
+                callBtn.text = "开始通话"
+                callBtn.background = roundBg("#07C160")
+                statusView.text = "已挂断"
+            } else {
+                ensurePermissions { fetchTokenAndStart() }
+            }
+        }
+
+        // ---------- 回调 ----------
         VoiceService.transcriptListener = { role, text, final ->
             if (role == "user" && final) {
                 runOnUiThread {
-                    if (text == pendingTyped) pendingTyped = null
-                    else addUserBubble(text)
+                    if (text == pendingTyped) {
+                        pendingTyped = null  // 打字发的已即时上屏，跳过回显且不重复存
+                    } else {
+                        addUserBubble(text)
+                        ChatStore.append(this, ChatMsg("user", "text", text))
+                    }
                 }
             }
         }
-        // Eva 的整段回复（语音条 + 文字稿）
         VoiceService.chatListener = { text, wavPath, seconds ->
-            runOnUiThread { addEvaVoiceBubble(text, wavPath, seconds) }
+            runOnUiThread {
+                addEvaVoiceBubble(text, wavPath, seconds)
+                ChatStore.append(this, ChatMsg("eva", "voice", text, wavPath, seconds))
+            }
         }
 
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(48, 48, 48, 48)
-            addView(urlInput)
-            addView(userInput)
-            addView(callBtn)
+            setPadding(36, 24, 36, 24)
+            addView(topBar)
             addView(statusView)
             addView(chatScroll)
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                addView(msgInput, LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-                addView(sendBtn)
-                addView(micBtn)
-            })
+            addView(inputRow)
+            addView(callBtn)
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 设置页清了缓存：回来把界面上的气泡也清掉
+        val prefs = getSharedPreferences("eva_prefs", MODE_PRIVATE)
+        if (prefs.getBoolean("history_cleared", false)) {
+            chatBox.removeAllViews()
+            prefs.edit().putBoolean("history_cleared", false).apply()
+        }
     }
 
     override fun onDestroy() {
@@ -158,6 +212,11 @@ class MainActivity : Activity() {
     }
 
     // ---------- 气泡 ----------
+
+    private fun roundBg(color: String): GradientDrawable = GradientDrawable().apply {
+        setColor(Color.parseColor(color))
+        cornerRadius = 40f
+    }
 
     private fun bubbleBg(color: Int): GradientDrawable = GradientDrawable().apply {
         setColor(color)
@@ -182,6 +241,19 @@ class MainActivity : Activity() {
             maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
         }
         chatBox.addView(row(Gravity.END).apply { addView(tv) })
+        scrollToBottom()
+    }
+
+    private fun addEvaTextBubble(text: String) {
+        val tv = TextView(this).apply {
+            this.text = text
+            textSize = 16f
+            setTextColor(Color.BLACK)
+            background = bubbleBg(Color.WHITE)
+            setPadding(30, 20, 30, 20)
+            maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+        }
+        chatBox.addView(row(Gravity.START).apply { addView(tv) })
         scrollToBottom()
     }
 
@@ -236,8 +308,7 @@ class MainActivity : Activity() {
         player = mp
         playingPath = path
         playingBar = bar
-        val label = bar.text.toString().replace("▶", "⏸")
-        bar.text = label
+        bar.text = bar.text.toString().replace("▶", "⏸")
         mp.setOnCompletionListener { stopPlay() }
         mp.start()
     }
@@ -271,19 +342,18 @@ class MainActivity : Activity() {
         pendingAction = null
     }
 
-    private fun fetchTokenAndStart(callBtn: Button) {
-        val base = urlInput.text.toString().trim().trimEnd('/')
+    private fun fetchTokenAndStart() {
+        val prefs = getSharedPreferences("eva_prefs", MODE_PRIVATE)
+        val base = (prefs.getString("base_url", "ws://127.0.0.1:8000") ?: "")
+            .trim().trimEnd('/')
+        val userId = (prefs.getString("user_id", "u1") ?: "u1").trim()
         if (!base.startsWith("ws://") && !base.startsWith("wss://")) {
-            Toast.makeText(this, "先填后端地址（ws:// 开头）", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "后端地址不对，去右上角设置里改", Toast.LENGTH_SHORT).show()
             return
         }
-        getSharedPreferences("eva_prefs", MODE_PRIVATE).edit()
-            .putString("base_url", base)
-            .putString("user_id", userInput.text.toString().trim())
-            .apply()
         statusView.text = "正在换取令牌…"
         val httpBase = base.replaceFirst("ws://", "http://").replaceFirst("wss://", "https://")
-        val body = JSONObject().put("user_id", userInput.text.toString().trim())
+        val body = JSONObject().put("user_id", userId)
             .toString().toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url("$httpBase/auth/token").post(body).build()
         OkHttpClient().newCall(req).enqueue(object : Callback {
@@ -307,8 +377,10 @@ class MainActivity : Activity() {
                     if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent)
                     else startService(intent)
                     inCall = true
+                    micOn = true
                     callBtn.text = "挂断"
-                    statusView.text = "通话中"
+                    callBtn.background = roundBg("#FA5151")
+                    statusView.text = "通话中 · 麦克风开"
                 }
             }
         })
