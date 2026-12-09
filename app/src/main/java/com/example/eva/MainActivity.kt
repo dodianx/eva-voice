@@ -53,8 +53,16 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        urlInput = EditText(this).apply { hint = "后端地址，如 ws://192.168.1.10:8000" }
-        userInput = EditText(this).apply { hint = "用户ID"; setText("u1") }
+        // 地址与用户ID自动记忆：首次默认本机后端，改过之后按上次的带出来
+        val prefs = getSharedPreferences("eva_prefs", MODE_PRIVATE)
+        urlInput = EditText(this).apply {
+            hint = "后端地址，如 ws://127.0.0.1:8000"
+            setText(prefs.getString("base_url", "ws://127.0.0.1:8000"))
+        }
+        userInput = EditText(this).apply {
+            hint = "用户ID"
+            setText(prefs.getString("user_id", "u1"))
+        }
         statusView = TextView(this).apply {
             val ver = try {
                 packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
@@ -255,6 +263,10 @@ class MainActivity : Activity() {
             Toast.makeText(this, "先填后端地址（ws:// 开头）", Toast.LENGTH_SHORT).show()
             return
         }
+        getSharedPreferences("eva_prefs", MODE_PRIVATE).edit()
+            .putString("base_url", base)
+            .putString("user_id", userInput.text.toString().trim())
+            .apply()
         statusView.text = "正在换取令牌…"
         val httpBase = base.replaceFirst("ws://", "http://").replaceFirst("wss://", "https://")
         val body = JSONObject().put("user_id", userInput.text.toString().trim())
