@@ -36,7 +36,7 @@ class Settings:
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "glm-4-flash"))
     tts_model: str = field(default_factory=lambda: _env("TTS_MODEL", "cosyvoice-v2"))
     # 合成语速 0.5~2.0：克隆音色默认语速偏慢，1.2 更接近真人聊天（.env TTS_RATE 可调）
-    tts_rate: float = field(default_factory=lambda: float(_env("TTS_RATE", "1.2")))
+    tts_rate: float = field(default_factory=lambda: float(_env("TTS_RATE", "1.35")))
     glm_ws_url: str = field(default_factory=lambda: _env(
         "GLM_WS_URL", "wss://open.bigmodel.cn/api/paas/v4/realtime"))
     glm_model: str = field(default_factory=lambda: _env("GLM_MODEL", "glm-realtime-flash"))
