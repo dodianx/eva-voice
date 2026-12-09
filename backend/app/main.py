@@ -8,6 +8,7 @@ from starlette.routing import Route, WebSocketRoute
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from .auth import issue_token, verify_token
+from .cascade_session import CascadeSession
 from .config import settings
 from .session import CallSession
 
@@ -54,7 +55,8 @@ async def call(ws: WebSocket):
     started = time.monotonic()
     log.info("call start user=%s active=%d", user_id, len(_active_users))
     try:
-        await CallSession(ws, settings, auth_user_id="" if user_id == "dev" else user_id).run()
+        session_cls = CascadeSession if settings.voice_pipeline == "cascade" else CallSession
+        await session_cls(ws, settings, auth_user_id="" if user_id == "dev" else user_id).run()
     except WebSocketDisconnect:
         pass
     except Exception:  # 不把内部细节发给手机
