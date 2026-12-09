@@ -28,6 +28,27 @@ _SENTENCE_END = re.compile(r"[。！？!?；;\n]")
 _NOISE = re.compile(r"[*#`>_\[\]()（）「」『』]")
 CHUNK = 24000  # 下行每包 0.5 秒（24kHz/16bit）
 
+# 级联模式没有 GLM-Realtime 的 set_emotion 工具调用：文本模型只出文字，
+# 所以按首句的关键词推断情绪（直连模式靠模型调 set_emotion，见 session.py）。
+# 规则简单但无额外 API 调用、不增加首音延迟；没命中关键词时回落 neutral，
+# 与直连模式漏调时的兜底一致。顺序有讲究：惊讶词优先（“哇，太好了”应是
+# surprised 而不是 happy），其余按开心/害羞/难过/生气/担心依次判断。
+_EMOTION_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("surprised", ("哇", "哇塞", "天啊", "真的吗", "不会吧", "居然", "竟然")),
+    ("happy", ("哈哈", "嘿嘿", "嘻嘻", "开心", "太好了", "喜欢", "好呀", "太棒了", "耶")),
+    ("shy", ("害羞", "不好意思", "哎呀", "脸红")),
+    ("sad", ("难过", "伤心", "抱歉", "对不起", "可惜", "难受", "心疼", "遗憾")),
+    ("angry", ("生气", "气死", "讨厌", "好烦", "可恶")),
+    ("worried", ("担心", "小心", "别怕", "注意", "怎么办", "糟了")),
+)
+
+
+def _infer_emotion(text: str) -> str:
+    for emotion, keywords in _EMOTION_KEYWORDS:
+        if any(k in text for k in keywords):
+            return emotion
+    return "neutral"
+
 
 def _clean(text: str) -> str:
     return _NOISE.sub("", text).strip()
@@ -50,7 +71,8 @@ class CascadeSession:
         # 2026-12-09 真机教训：ASR 的零碎 partial 若在 thinking 阶段就打断，
         # 回复永远被自己掐死，表现为"识别都对、就是没声音"。
         self._phase = "idle"
-        self._last_user_text = "" 
+        self._last_user_text = ""
+        self._emotion_sent = False  # 本轮是否已向手机发过 emotion（级联无 set_emotion，见 _speak）
 
     async def _state_to(self, state: str) -> None:
         if state != self._state:
@@ -166,7 +188,9 @@ class CascadeSession:
         worker = asyncio.create_task(self._speak_worker(queue))
         full = ""
         try:
-            await self.phone.send_json({"type": "emotion", "emotion": "neutral"})
+            # 不再像以前那样每轮先发 neutral：_speak 会按首句推断情绪再发，
+            # 表情随回复内容变，而不是整轮都定格 neutral。
+            self._emotion_sent = False
             buf = ""
             try:
                 async for delta in self.llm.stream(messages):
@@ -239,6 +263,12 @@ class CascadeSession:
         text = _clean(sentence)
         if not text:
             return
+        if not self._emotion_sent:
+            # 每轮只发一次、按首句推断，在第一段音频发出之前送达手机，
+            # 这样 3D 表情能跟上开口，而不是一直 neutral。
+            await self.phone.send_json({"type": "emotion",
+                                        "emotion": _infer_emotion(text)})
+            self._emotion_sent = True
         await self.phone.send_json({"type": "transcript", "role": "assistant",
                                     "text": text, "final": False})
         pcm = await self.tts.synthesize(text, self.character.tts_voice)
