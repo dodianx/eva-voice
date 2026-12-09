@@ -48,6 +48,12 @@ class Settings:
     # 单个用户同时只允许 1 路通话（防滥用/控成本），全局上限防打爆
     max_sessions_per_user: int = 1
     max_sessions_total: int = 50
+    # 长期记忆：未总结的旧对话攒够 memory_summary_every 轮（扣掉最近
+    # memory_keep_recent 轮短期原文）就用 LLM 压缩进长期摘要，见 cascade_session。
+    memory_summary_every: int = field(
+        default_factory=lambda: int(_env("MEMORY_SUMMARY_EVERY", "24")))
+    memory_keep_recent: int = field(
+        default_factory=lambda: int(_env("MEMORY_KEEP_RECENT", "10")))
 
     # 音频格式：手机 -> 后端 PCM16 16kHz 单声道；GLM -> 手机 PCM16 24kHz 单声道（GLM 固定）
     input_sample_rate: int = 16000
