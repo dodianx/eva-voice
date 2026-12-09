@@ -300,11 +300,12 @@ class CascadeSession:
                         if not seg:
                             break
                         held += seg
-                        # 攒够 10 字再送合成：太短的碎段每段都要重新起调，
-                        # 句间像机器人逐句念（2026-12-10 用户反馈"机械"后
-                        # 由 4 提高到 10）；整段回复很短时靠结尾的兜底
-                        # flush 送出，不会丢话。代价是首音略晚一点点。
-                        if len(held) >= 10:
+                        # 攒够 20 字再送合成：每段是独立合成的，模型对每段
+                        # 的语速并不完全一致，段越碎"时快时慢"越明显，句间
+                        # 还要重新起调（2026-12-10 用户先后反馈"机械"、
+                        # "时快时慢"，门槛由 4 -> 10 -> 20）；整段回复很短
+                        # 时靠结尾的兜底 flush 送出，不会丢话。
+                        if len(held) >= 20:
                             await queue.put(held)
                             held = ""
             except Exception:
@@ -362,9 +363,11 @@ class CascadeSession:
             return buf[:m.end()], buf[m.end():]
         if final:
             return buf, ""
-        if len(buf) >= 30:
+        # 逗号切分只在大缓冲时兜底（首音别等太久），门槛抬高到 50 字：
+        # 切得越碎，每段独立合成的语速差越明显（"时快时慢"的主因）。
+        if len(buf) >= 50:
             idx = max(buf.rfind("，"), buf.rfind("、"), buf.rfind(","))
-            if idx >= 12:
+            if idx >= 30:
                 return buf[:idx + 1], buf[idx + 1:]
         return "", buf
 
