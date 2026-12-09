@@ -40,7 +40,8 @@ class ParaformerAsr:
                         "function": "recognition",
                         "model": "paraformer-realtime-v2",
                         "parameters": {"format": "pcm", "sample_rate": 16000,
-                                       "language_hints": ["zh"]},
+                                       "language_hints": ["zh"],
+                                       "max_sentence_silence": 550},
                         "input": {}},
         }))
         self._recv_task = asyncio.create_task(self._receiver())
