@@ -129,6 +129,11 @@ class CascadeSession:
                     return
                 if data.get("type") == "interrupt":
                     await self._interrupt()
+                if data.get("type") == "text_input":
+                    # 打字聊天：跳过 ASR，直接当作一句说完的话处理
+                    text = (data.get("text") or "").strip()
+                    if text:
+                        await self._handle_user_text(text)
 
     async def _asr_events(self) -> None:
         async for ev in self.asr.events():
@@ -142,23 +147,27 @@ class CascadeSession:
                 if not text:
                     continue
                 log.info("user said: %s", text)
-                await self.phone.send_json({"type": "transcript", "role": "user",
-                                            "text": text, "final": True})
-                await memory_store.save_turn(self.user_id, "user", text)
-                if (self._reply_task is not None and not self._reply_task.done()
-                        and self._phase == "thinking" and self._last_user_text):
-                    # ASR 把一句话切成两段：合并后重新回答，别把前半句丢了
-                    self._reply_task.cancel()
-                    text = self._last_user_text + text
-                elif self._reply_task is not None and not self._reply_task.done():
-                    self._reply_task.cancel()
-                self._last_user_text = text
-                self._reply_task = asyncio.create_task(self._reply(text))
+                await self._handle_user_text(text)
             elif ev["type"] == "error":
                 await self.phone.send_json({"type": "error",
                                             "message": "语音识别出错: " + ev["text"]})
             elif ev["type"] == "closed":
                 return
+
+    async def _handle_user_text(self, text: str) -> None:
+        """一句完整的用户输入（来自 ASR 定稿或打字）-> 触发回复。"""
+        await self.phone.send_json({"type": "transcript", "role": "user",
+                                    "text": text, "final": True})
+        await memory_store.save_turn(self.user_id, "user", text)
+        if (self._reply_task is not None and not self._reply_task.done()
+                and self._phase == "thinking" and self._last_user_text):
+            # ASR 把一句话切成两段：合并后重新回答，别把前半句丢了
+            self._reply_task.cancel()
+            text = self._last_user_text + text
+        elif self._reply_task is not None and not self._reply_task.done():
+            self._reply_task.cancel()
+        self._last_user_text = text
+        self._reply_task = asyncio.create_task(self._reply(text))
 
     async def _interrupt(self) -> None:
         if self._reply_task is not None and not self._reply_task.done():
