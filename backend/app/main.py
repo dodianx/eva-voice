@@ -1,8 +1,11 @@
 import logging
 import time
 
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
-from pydantic import BaseModel
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route, WebSocketRoute
+from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from .auth import issue_token, verify_token
 from .config import settings
@@ -11,31 +14,33 @@ from .session import CallSession
 logging.basicConfig(level=logging.INFO,
                     format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("relay")
-app = FastAPI(title="eva voice relay")
 
 _active_users: set[str] = set()  # 正在通话的 user_id（限流：单用户单路）
 _stats = {"calls_total": 0, "calls_failed": 0, "talk_seconds": 0.0}
 
 
-@app.get("/health")
-async def health():
-    return {"ok": True, "active_calls": len(_active_users), **_stats}
+async def health(request: Request):
+    return JSONResponse({"ok": True, "active_calls": len(_active_users), **_stats})
 
 
-class TokenRequest(BaseModel):
-    user_id: str
-    # TODO(正式版): 在这里校验密码/验证码，校验通过才签发
+async def auth_token(request: Request):
+    """开发期换票口：正式版必须先校验账号凭证再调用 issue_token。
+
+    TODO(正式版): 在这里校验密码/验证码，校验通过才签发。
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    user_id = str(body.get("user_id") or "").strip()
+    if not user_id:
+        return JSONResponse({"detail": "user_id required"}, status_code=400)
+    return JSONResponse({"token": issue_token(user_id, settings.jwt_secret),
+                         "token_type": "Bearer"})
 
 
-@app.post("/auth/token")
-async def auth_token(req: TokenRequest):
-    """开发期换票口：正式版必须先校验账号凭证再调用 issue_token。"""
-    return {"token": issue_token(req.user_id, settings.jwt_secret),
-            "token_type": "Bearer"}
-
-
-@app.websocket("/ws/call")
-async def call(ws: WebSocket, token: str = Query("")):
+async def call(ws: WebSocket):
+    token = ws.query_params.get("token", "")
     user_id = verify_token(token, settings.jwt_secret, settings.app_token)
     if user_id is None:
         await ws.close(code=4401)
@@ -69,3 +74,10 @@ async def call(ws: WebSocket, token: str = Query("")):
             await ws.close()
         except Exception:
             pass
+
+
+app = Starlette(routes=[
+    Route("/health", health),
+    Route("/auth/token", auth_token, methods=["POST"]),
+    WebSocketRoute("/ws/call", call),
+])
