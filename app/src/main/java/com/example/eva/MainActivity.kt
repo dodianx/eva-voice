@@ -4,8 +4,13 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -21,21 +26,29 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 
 /**
- * 极简测试界面：填后端地址 -> 点开始通话 -> 先向 /auth/token 换 JWT -> 启动前台语音服务。
- * 后端地址示例（局域网联调）: ws://192.168.1.10:8000
+ * 聊天式界面（仿微信/Muse 聊天）：
+ * - 我的消息：右侧绿色气泡（打字直接上屏；说话的由 ASR 定稿上屏）
+ * - Eva 的回复：左侧语音条气泡（点按重播），下方小字附文字稿
+ * 通话中语音照常实时外放，语音条是同一段回复的录音副本，供回放。
  */
 class MainActivity : Activity() {
 
     private lateinit var urlInput: EditText
     private lateinit var userInput: EditText
     private lateinit var statusView: TextView
-    private lateinit var chatView: TextView
+    private lateinit var chatBox: LinearLayout
     private lateinit var chatScroll: ScrollView
     private lateinit var msgInput: EditText
     private var inCall = false
+
+    private var player: MediaPlayer? = null
+    private var playingPath: String? = null
+    private var playingBar: TextView? = null
+    private var pendingTyped: String? = null  // 刚打字发出的内容，抑制后端回显的重复气泡
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,33 +57,6 @@ class MainActivity : Activity() {
         userInput = EditText(this).apply { hint = "用户ID"; setText("u1") }
         statusView = TextView(this).apply { text = "未通话" }
         val callBtn = Button(this).apply { text = "开始通话" }
-
-        chatView = TextView(this).apply { text = "" }
-        chatScroll = ScrollView(this).apply {
-            addView(chatView)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
-        }
-        msgInput = EditText(this).apply { hint = "打字跟 Eva 说话…" }
-        val sendBtn = Button(this).apply { text = "发送" }
-        sendBtn.setOnClickListener {
-            val text = msgInput.text.toString().trim()
-            if (text.isEmpty()) return@setOnClickListener
-            if (!inCall || !VoiceService.sendTextInput(text)) {
-                Toast.makeText(this, "先开始通话再发消息", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            msgInput.text.clear()
-        }
-
-        // 字幕上屏：我的话（定稿）与 Eva 的每句回复
-        VoiceService.transcriptListener = { role, text, final ->
-            runOnUiThread {
-                if (role == "user" && final) appendChat("我：$text")
-                else if (role == "assistant") appendChat("Eva：$text")
-            }
-        }
-
         callBtn.setOnClickListener {
             if (inCall) {
                 stopService(Intent(this, VoiceService::class.java))
@@ -80,6 +66,45 @@ class MainActivity : Activity() {
             } else {
                 ensurePermissions { fetchTokenAndStart(callBtn) }
             }
+        }
+
+        chatBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 24, 24, 24)
+        }
+        chatScroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#EDEDED"))
+            addView(chatBox)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+
+        msgInput = EditText(this).apply { hint = "打字跟 Eva 说话…" }
+        val sendBtn = Button(this).apply { text = "发送" }
+        sendBtn.setOnClickListener {
+            val text = msgInput.text.toString().trim()
+            if (text.isEmpty()) return@setOnClickListener
+            if (!inCall || !VoiceService.sendTextInput(text)) {
+                Toast.makeText(this, "先开始通话再发消息", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            pendingTyped = text
+            addUserBubble(text)
+            msgInput.text.clear()
+        }
+
+        // 我说话的内容（ASR 定稿）上屏；打字发出的已即时上屏，跳过回显
+        VoiceService.transcriptListener = { role, text, final ->
+            if (role == "user" && final) {
+                runOnUiThread {
+                    if (text == pendingTyped) pendingTyped = null
+                    else addUserBubble(text)
+                }
+            }
+        }
+        // Eva 的整段回复（语音条 + 文字稿）
+        VoiceService.chatListener = { text, wavPath, seconds ->
+            runOnUiThread { addEvaVoiceBubble(text, wavPath, seconds) }
         }
 
         setContentView(LinearLayout(this).apply {
@@ -99,10 +124,106 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun appendChat(line: String) {
-        chatView.append(if (chatView.text.isEmpty()) line else "\n$line")
-        chatScroll.post { chatScroll.fullScroll(ScrollView.FOCUS_DOWN) }
+    override fun onDestroy() {
+        player?.release()
+        player = null
+        super.onDestroy()
     }
+
+    // ---------- 气泡 ----------
+
+    private fun bubbleBg(color: Int): GradientDrawable = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = 28f
+    }
+
+    private fun row(gravity: Int): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        this.gravity = gravity
+        setPadding(0, 10, 0, 10)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+    }
+
+    private fun addUserBubble(text: String) {
+        val tv = TextView(this).apply {
+            this.text = text
+            textSize = 16f
+            setTextColor(Color.BLACK)
+            background = bubbleBg(Color.parseColor("#95EC69"))
+            setPadding(30, 20, 30, 20)
+            maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+        }
+        chatBox.addView(row(Gravity.END).apply { addView(tv) })
+        scrollToBottom()
+    }
+
+    private fun addEvaVoiceBubble(text: String, wavPath: String, seconds: Double) {
+        val dur = maxOf(1, Math.round(seconds).toInt())
+        val bar = TextView(this).apply {
+            this.text = "▶  $dur″"
+            textSize = 16f
+            setTextColor(Color.BLACK)
+            background = bubbleBg(Color.WHITE)
+            setPadding(30, 20, 30, 20)
+            minWidth = (110 + dur * 14).coerceAtMost(560)
+            setOnClickListener { togglePlay(wavPath, this) }
+        }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(bar)
+            if (text.isNotBlank()) {
+                addView(TextView(this@MainActivity).apply {
+                    this.text = text
+                    textSize = 12f
+                    setTextColor(Color.parseColor("#888888"))
+                    setPadding(12, 8, 12, 0)
+                    maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+                })
+            }
+        }
+        chatBox.addView(row(Gravity.START).apply { addView(col) })
+        scrollToBottom()
+    }
+
+    private fun scrollToBottom() {
+        chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    // ---------- 语音条播放 ----------
+
+    private fun togglePlay(path: String, bar: TextView) {
+        if (playingPath == path) {
+            stopPlay()
+            return
+        }
+        stopPlay()
+        val mp = MediaPlayer()
+        try {
+            mp.setDataSource(File(path).absolutePath)
+            mp.prepare()
+        } catch (e: Exception) {
+            Toast.makeText(this, "这条语音放不了", Toast.LENGTH_SHORT).show()
+            return
+        }
+        player = mp
+        playingPath = path
+        playingBar = bar
+        val label = bar.text.toString().replace("▶", "⏸")
+        bar.text = label
+        mp.setOnCompletionListener { stopPlay() }
+        mp.start()
+    }
+
+    private fun stopPlay() {
+        playingBar?.let { it.text = it.text.toString().replace("⏸", "▶") }
+        playingBar = null
+        playingPath = null
+        player?.let { runCatching { it.stop() }; it.release() }
+        player = null
+    }
+
+    // ---------- 权限与开票 ----------
 
     private fun ensurePermissions(next: () -> Unit) {
         val need = mutableListOf(Manifest.permission.RECORD_AUDIO)
@@ -156,7 +277,7 @@ class MainActivity : Activity() {
                     else startService(intent)
                     inCall = true
                     callBtn.text = "挂断"
-                    statusView.text = "通话中（若无声音，检查后端日志与 GLM 余额）"
+                    statusView.text = "通话中"
                 }
             }
         })
