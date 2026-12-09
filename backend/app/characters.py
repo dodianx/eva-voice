@@ -7,8 +7,9 @@ EMOTIONS = ["neutral", "happy", "shy", "sad", "angry", "surprised", "worried"]
 class Character:
     id: str
     name: str
-    voice: str
+    voice: str       # GLM-Realtime 直连模式的音色
     persona: str
+    tts_voice: str = ""  # 级联模式的 CosyVoice 音色 id（可为克隆音色）
 
 
 CHARACTERS = {
@@ -16,6 +17,8 @@ CHARACTERS = {
         id="eva",
         name="Eva",
         voice="tongtong",
+        # 夏茉授权的克隆音色（CosyVoice，2026-12-09 注册并实测合成成功）
+        tts_voice="cosyvoice-v2-eva-67f1cc9e5e5d496783a470af3be29873",
         persona="你是 Eva，一个温柔、有点俏皮的 AI 伴侣。说话自然口语化，每次回复简短（1-3 句），"
                 "像真人通话一样，不要使用列表、表情符号或 Markdown。",
     ),
