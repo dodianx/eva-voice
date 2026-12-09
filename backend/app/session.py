@@ -72,7 +72,11 @@ class CallSession:
         finally:
             for t in tasks:
                 t.cancel()
-            await self.glm.close()
+            # 同 cascade：关闭握手限时，别让名额迟迟不释放
+            try:
+                await asyncio.wait_for(self.glm.close(), timeout=5)
+            except Exception:
+                pass
 
     async def _wait_start(self) -> dict:
         msg = await self.phone.receive_text()
