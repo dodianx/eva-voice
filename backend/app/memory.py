@@ -34,6 +34,16 @@ class MemoryStore:
         rows.reverse()
         return "\n".join(f"{role}: {text}" for role, text in rows)
 
+    async def load_history(self, user_id: str, limit: int = 10) -> list[dict]:
+        """级联模式用：返回最近若干轮的结构化对话历史（时间正序）。"""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT role, text FROM turns WHERE user_id=? ORDER BY id DESC LIMIT ?",
+                (user_id, limit * 2),
+            ).fetchall()
+        rows.reverse()
+        return [{"role": role, "content": text} for role, text in rows]
+
     async def save_turn(self, user_id: str, role: str, text: str) -> None:
         if not text.strip():
             return
