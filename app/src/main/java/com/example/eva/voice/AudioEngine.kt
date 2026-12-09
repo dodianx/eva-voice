@@ -12,6 +12,8 @@ import kotlin.concurrent.thread
  * 音频引擎：麦克风采集（16kHz 上行）+ 语音播放（24kHz 下行）。
  * - 采集用 VOICE_COMMUNICATION 音源并开系统 AEC/降噪，外放时也能收音不啸叫
  * - 播放用独立线程从队列取 PCM 写 AudioTrack；收到 interrupt 立刻清队列停播
+ * - 麦克风可随时开关：关时真正停掉并释放录音器（系统录音指示消失），
+ *   上行改发本地生成的静音帧保活后端识别连接，不采集任何真实声音。
  */
 class AudioEngine(
     private val onMicFrame: (ByteArray) -> Unit,
@@ -23,36 +25,35 @@ class AudioEngine(
         private const val FRAME_MS = 40
     }
 
-    private var recorder: AudioRecord? = null
+    @Volatile private var recorder: AudioRecord? = null
     private var player: AudioTrack? = null
     @Volatile private var running = false
+    @Volatile var micEnabled: Boolean = true
+        private set
     private val playQueue = ConcurrentLinkedQueue<ByteArray>()
 
     @SuppressLint("MissingPermission") // 调用方负责申请 RECORD_AUDIO
     fun start() {
         if (running) return
         running = true
+        micEnabled = true
+        recorder = newRecorder()
+        recorder?.startRecording()
 
-        // ---------- 上行：麦克风 ----------
-        val recBuf = AudioRecord.getMinBufferSize(
-            UP_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val rec = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-            UP_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-            maxOf(recBuf, UP_RATE * 2 / 5))
-        if (AcousticEchoCanceler.isAvailable()) {
-            AcousticEchoCanceler.create(rec.audioSessionId)?.enabled = true
-        }
-        if (NoiseSuppressor.isAvailable()) {
-            NoiseSuppressor.create(rec.audioSessionId)?.enabled = true
-        }
-        recorder = rec
-        rec.startRecording()
+        // ---------- 上行：麦克风开时发真实帧，关时发静音帧 ----------
         thread(name = "eva-mic") {
             val frame = ByteArray(UP_RATE * 2 * FRAME_MS / 1000)
+            val silence = ByteArray(frame.size)
             while (running) {
-                val n = rec.read(frame, 0, frame.size)
-                if (n > 0) onMicFrame(frame.copyOf(n))  // 持续发送，含静音帧（后端 VAD 需要）
+                val rec = recorder
+                if (micEnabled && rec != null) {
+                    val n = try { rec.read(frame, 0, frame.size) } catch (_: Exception) { -1 }
+                    if (n > 0) onMicFrame(frame.copyOf(n))
+                    else Thread.sleep(10)
+                } else {
+                    onMicFrame(silence)  // 保活帧：后端 VAD/ASR 需要持续有帧
+                    Thread.sleep(FRAME_MS.toLong())
+                }
             }
         }
 
@@ -84,6 +85,40 @@ class AudioEngine(
             }
         }
         Log.i(TAG, "started")
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun newRecorder(): AudioRecord {
+        val recBuf = AudioRecord.getMinBufferSize(
+            UP_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = AudioRecord(
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            UP_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+            maxOf(recBuf, UP_RATE * 2 / 5))
+        if (AcousticEchoCanceler.isAvailable()) {
+            AcousticEchoCanceler.create(rec.audioSessionId)?.enabled = true
+        }
+        if (NoiseSuppressor.isAvailable()) {
+            NoiseSuppressor.create(rec.audioSessionId)?.enabled = true
+        }
+        return rec
+    }
+
+    /** 开/关麦克风。关：停掉并释放录音器（真关）；开：重建录音器继续采集。播放不受影响。 */
+    @SuppressLint("MissingPermission")
+    fun setMicEnabled(on: Boolean) {
+        if (!running || on == micEnabled) return
+        micEnabled = on
+        if (on) {
+            val rec = newRecorder()
+            recorder = rec
+            try { rec.startRecording() } catch (_: Exception) {}
+        } else {
+            val rec = recorder
+            recorder = null
+            try { rec?.stop(); rec?.release() } catch (_: Exception) {}
+        }
+        Log.i(TAG, "mic enabled=$on")
     }
 
     /** 后端下行的语音帧（24kHz PCM） */
