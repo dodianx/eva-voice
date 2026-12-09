@@ -51,33 +51,14 @@ class MainActivity : Activity() {
     private var playingBar: TextView? = null
     private var pendingTyped: String? = null
 
+    private companion object { const val MENU_SETTINGS = 1 }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val ver = try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         } catch (e: Exception) { "?" }
-
-        // ---------- 顶栏 ----------
-        val settingsBtn = Button(this).apply { text = "设置" }
-        settingsBtn.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-        val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(this@MainActivity).apply {
-                text = "Eva"; textSize = 20f
-                setTextColor(Color.BLACK)
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = "  v$ver"; textSize = 12f
-                setTextColor(Color.parseColor("#888888"))
-            })
-            addView(View(this@MainActivity), LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            addView(settingsBtn)
-        }
 
         statusView = TextView(this).apply {
             text = "未通话"
@@ -186,7 +167,6 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(36, 24, 36, 24)
         }
-        root.addView(topBar)
         root.addView(statusView)
         // 权重参数必须在 addView 时传，否则聊天区高度算错、把底部挤出屏幕
         root.addView(chatScroll, LinearLayout.LayoutParams(
@@ -194,6 +174,19 @@ class MainActivity : Activity() {
         root.addView(inputRow)
         root.addView(callBtn)
         setContentView(root)
+    }
+
+    override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
+        menu.add(0, MENU_SETTINGS, 0, "设置")
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: android.view.MenuItem): Boolean {
+        if (item.itemId == MENU_SETTINGS) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            return true
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     override fun onResume() {
