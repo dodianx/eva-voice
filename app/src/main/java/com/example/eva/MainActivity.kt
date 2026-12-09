@@ -1,1 +1,122 @@
-cGFja2FnZSBjb20uZXhhbXBsZS5ldmEKCmltcG9ydCBhbmRyb2lkLk1hbmlmZXN0CmltcG9ydCBhbmRyb2lkLmFwcC5BY3Rpdml0eQppbXBvcnQgYW5kcm9pZC5jb250ZW50LkludGVudAppbXBvcnQgYW5kcm9pZC5jb250ZW50LnBtLlBhY2thZ2VNYW5hZ2VyCmltcG9ydCBhbmRyb2lkLm9zLkJ1aWxkCmltcG9ydCBhbmRyb2lkLm9zLkJ1bmRsZQppbXBvcnQgYW5kcm9pZC53aWRnZXQuQnV0dG9uCmltcG9ydCBhbmRyb2lkLndpZGdldC5FZGl0VGV4dAppbXBvcnQgYW5kcm9pZC53aWRnZXQuTGluZWFyTGF5b3V0CmltcG9ydCBhbmRyb2lkLndpZGdldC5UZXh0VmlldwppbXBvcnQgYW5kcm9pZC53aWRnZXQuVG9hc3QKaW1wb3J0IGNvbS5leGFtcGxlLmV2YS52b2ljZS5Wb2ljZVNlcnZpY2UKaW1wb3J0IG9raHR0cDMuQ2FsbAppbXBvcnQgb2todHRwMy5DYWxsYmFjawppbXBvcnQgb2todHRwMy5NZWRpYVR5cGUuQ29tcGFuaW9uLnRvTWVkaWFUeXBlCmltcG9ydCBva2h0dHAzLk9rSHR0cENsaWVudAppbXBvcnQgb2todHRwMy5SZXF1ZXN0CmltcG9ydCBva2h0dHAzLlJlcXVlc3RCb2R5LkNvbXBhbmlvbi50b1JlcXVlc3RCb2R5CmltcG9ydCBva2h0dHAzLlJlc3BvbnNlCmltcG9ydCBvcmcuanNvbi5KU09OT2JqZWN0CmltcG9ydCBqYXZhLmlvLklPRXhjZXB0aW9uCgovKioKICog5p6B566A5rWL6K+V55WM6Z2i77ya5aGr5ZCO56uv5Zyw5Z2AIC0+IOeCueW8gOWni+mAmuivnSAtPiDlhYjlkJEgL2F1dGgvdG9rZW4g5o2iIEpXVCAtPiDlkK/liqjliY3lj7Dor63pn7PmnI3liqHjgIIKICog5ZCO56uv5Zyw5Z2A56S65L6L77yI5bGA5Z+f572R6IGU6LCD77yJOiB3czovLzE5Mi4xNjguMS4xMDo4MDAwCiAqLwpjbGFzcyBNYWluQWN0aXZpdHkgOiBBY3Rpdml0eSgpIHsKCiAgICBwcml2YXRlIGxhdGVpbml0IHZhciB1cmxJbnB1dDogRWRpdFRleHQKICAgIHByaXZhdGUgbGF0ZWluaXQgdmFyIHVzZXJJbnB1dDogRWRpdFRleHQKICAgIHByaXZhdGUgbGF0ZWluaXQgdmFyIHN0YXR1c1ZpZXc6IFRleHRWaWV3CiAgICBwcml2YXRlIHZhciBpbkNhbGwgPSBmYWxzZQoKICAgIG92ZXJyaWRlIGZ1biBvbkNyZWF0ZShzYXZlZEluc3RhbmNlU3RhdGU6IEJ1bmRsZT8pIHsKICAgICAgICBzdXBlci5vbkNyZWF0ZShzYXZlZEluc3RhbmNlU3RhdGUpCgogICAgICAgIHVybElucHV0ID0gRWRpdFRleHQodGhpcykuYXBwbHkgeyBoaW50ID0gIuWQjuerr+WcsOWdgO+8jOWmgiB3czovLzE5Mi4xNjguMS4xMDo4MDAwIiB9CiAgICAgICAgdXNlcklucHV0ID0gRWRpdFRleHQodGhpcykuYXBwbHkgeyBoaW50ID0gIueUqOaIt0lEIjsgc2V0VGV4dCgidTEiKSB9CiAgICAgICAgc3RhdHVzVmlldyA9IFRleHRWaWV3KHRoaXMpLmFwcGx5IHsgdGV4dCA9ICLmnKrpgJror50iIH0KICAgICAgICB2YWwgY2FsbEJ0biA9IEJ1dHRvbih0aGlzKS5hcHBseSB7IHRleHQgPSAi5byA5aeL6YCa6K+dIiB9CgogICAgICAgIGNhbGxCdG4uc2V0T25DbGlja0xpc3RlbmVyIHsKICAgICAgICAgICAgaWYgKGluQ2FsbCkgewogICAgICAgICAgICAgICAgc3RvcFNlcnZpY2UoSW50ZW50KHRoaXMsIFZvaWNlU2VydmljZTo6Y2xhc3MuamF2YSkpCiAgICAgICAgICAgICAgICBpbkNhbGwgPSBmYWxzZQogICAgICAgICAgICAgICAgY2FsbEJ0bi50ZXh0ID0gIuW8gOWni+mAmuivnSIKICAgICAgICAgICAgICAgIHN0YXR1c1ZpZXcudGV4dCA9ICLlt7LmjILmlq0iCiAgICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgICAgICBlbnN1cmVQZXJtaXNzaW9ucyB7IGZldGNoVG9rZW5BbmRTdGFydChjYWxsQnRuKSB9CiAgICAgICAgICAgIH0KICAgICAgICB9CgogICAgICAgIHNldENvbnRlbnRWaWV3KExpbmVhckxheW91dCh0aGlzKS5hcHBseSB7CiAgICAgICAgICAgIG9yaWVudGF0aW9uID0gTGluZWFyTGF5b3V0LlZFUlRJQ0FMCiAgICAgICAgICAgIHNldFBhZGRpbmcoNDgsIDQ4LCA0OCwgNDgpCiAgICAgICAgICAgIGFkZFZpZXcodXJsSW5wdXQpCiAgICAgICAgICAgIGFkZFZpZXcodXNlcklucHV0KQogICAgICAgICAgICBhZGRWaWV3KGNhbGxCdG4pCiAgICAgICAgICAgIGFkZFZpZXcoc3RhdHVzVmlldykKICAgICAgICB9KQogICAgfQoKICAgIHByaXZhdGUgZnVuIGVuc3VyZVBlcm1pc3Npb25zKG5leHQ6ICgpIC0+IFVuaXQpIHsKICAgICAgICB2YWwgbmVlZCA9IG11dGFibGVMaXN0T2YoTWFuaWZlc3QucGVybWlzc2lvbi5SRUNPUkRfQVVESU8pCiAgICAgICAgaWYgKEJ1aWxkLlZFUlNJT04uU0RLX0lOVCA+PSAzMykgbmVlZC5hZGQoTWFuaWZlc3QucGVybWlzc2lvbi5QT1NUX05PVElGSUNBVElPTlMpCiAgICAgICAgdmFsIG1pc3NpbmcgPSBuZWVkLmZpbHRlciB7IGNoZWNrU2VsZlBlcm1pc3Npb24oaXQpICE9IFBhY2thZ2VNYW5hZ2VyLlBFUk1JU1NJT05fR1JBTlRFRCB9CiAgICAgICAgaWYgKG1pc3NpbmcuaXNFbXB0eSgpKSBuZXh0KCkKICAgICAgICBlbHNlIHsKICAgICAgICAgICAgcGVuZGluZ0FjdGlvbiA9IG5leHQKICAgICAgICAgICAgcmVxdWVzdFBlcm1pc3Npb25zKG1pc3NpbmcudG9UeXBlZEFycmF5KCksIDEpCiAgICAgICAgfQogICAgfQoKICAgIHByaXZhdGUgdmFyIHBlbmRpbmdBY3Rpb246ICgoKSAtPiBVbml0KT8gPSBudWxsCgogICAgb3ZlcnJpZGUgZnVuIG9uUmVxdWVzdFBlcm1pc3Npb25zUmVzdWx0KHJjOiBJbnQsIHA6IEFycmF5PG91dCBTdHJpbmc+LCByOiBJbnRBcnJheSkgewogICAgICAgIGlmIChyLmFsbCB7IGl0ID09IFBhY2thZ2VNYW5hZ2VyLlBFUk1JU1NJT05fR1JBTlRFRCB9KSBwZW5kaW5nQWN0aW9uPy5pbnZva2UoKQogICAgICAgIGVsc2UgVG9hc3QubWFrZVRleHQodGhpcywgIumcgOimgem6puWFi+mjjuadg+mZkOaJjeiDvemAmuivnSIsIFRvYXN0LkxFTkdUSF9TSE9SVCkuc2hvdygpCiAgICAgICAgcGVuZGluZ0FjdGlvbiA9IG51bGwKICAgIH0KCiAgICBwcml2YXRlIGZ1biBmZXRjaFRva2VuQW5kU3RhcnQoY2FsbEJ0bjogQnV0dG9uKSB7CiAgICAgICAgdmFsIGJhc2UgPSB1cmxJbnB1dC50ZXh0LnRvU3RyaW5nKCkudHJpbSgpLnRyaW1FbmQoJy8nKQogICAgICAgIGlmICghYmFzZS5zdGFydHNXaXRoKCJ3czovLyIpICYmICFiYXNlLnN0YXJ0c1dpdGgoIndzczovLyIpKSB7CiAgICAgICAgICAgIFRvYXN0Lm1ha2VUZXh0KHRoaXMsICLlhYjloavlkI7nq6/lnLDlnYDvvIh3czovLyDlvIDlpLTvvIkiLCBUb2FzdC5MRU5HVEhfU0hPUlQpLnNob3coKQogICAgICAgICAgICByZXR1cm4KICAgICAgICB9CiAgICAgICAgc3RhdHVzVmlldy50ZXh0ID0gIuato+WcqOaNouWPluS7pOeJjOKApiIKICAgICAgICB2YWwgaHR0cEJhc2UgPSBiYXNlLnJlcGxhY2VGaXJzdCgid3M6Ly8iLCAiaHR0cDovLyIpLnJlcGxhY2VGaXJzdCgid3NzOi8vIiwgImh0dHBzOi8vIikKICAgICAgICB2YWwgYm9keSA9IEpTT05PYmplY3QoKS5wdXQoInVzZXJfaWQiLCB1c2VySW5wdXQudGV4dC50b1N0cmluZygpLnRyaW0oKSkKICAgICAgICAgICAgLnRvU3RyaW5nKCkudG9SZXF1ZXN0Qm9keSgiYXBwbGljYXRpb24vanNvbiIudG9NZWRpYVR5cGUoKSkKICAgICAgICB2YWwgcmVxID0gUmVxdWVzdC5CdWlsZGVyKCkudXJsKCIkaHR0cEJhc2UvYXV0aC90b2tlbiIpLnBvc3QoYm9keSkuYnVpbGQoKQogICAgICAgIE9rSHR0cENsaWVudCgpLm5ld0NhbGwocmVxKS5lbnF1ZXVlKG9iamVjdCA6IENhbGxiYWNrIHsKICAgICAgICAgICAgb3ZlcnJpZGUgZnVuIG9uRmFpbHVyZShjYWxsOiBDYWxsLCBlOiBJT0V4Y2VwdGlvbikgewogICAgICAgICAgICAgICAgcnVuT25VaVRocmVhZCB7CiAgICAgICAgICAgICAgICAgICAgc3RhdHVzVmlldy50ZXh0ID0gIuaNouelqOWksei0pe+8miR7ZS5tZXNzYWdlfe+8iOehruiupOWQjuerr+W3suWQr+WKqOOAgeWcsOWdgOWPr+i+vu+8iSIKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgfQoKICAgICAgICAgICAgb3ZlcnJpZGUgZnVuIG9uUmVzcG9uc2UoY2FsbDogQ2FsbCwgcmVzcG9uc2U6IFJlc3BvbnNlKSB7CiAgICAgICAgICAgICAgICB2YWwgdG9rZW4gPSBKU09OT2JqZWN0KHJlc3BvbnNlLmJvZHk/LnN0cmluZygpLm9yRW1wdHkoKSkub3B0U3RyaW5nKCJ0b2tlbiIpCiAgICAgICAgICAgICAgICBydW5PblVpVGhyZWFkIHsKICAgICAgICAgICAgICAgICAgICBpZiAodG9rZW4uaXNFbXB0eSgpKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIHN0YXR1c1ZpZXcudGV4dCA9ICLmjaLnpajlpLHotKXvvJrlkI7nq6/msqHov5Tlm54gdG9rZW4iCiAgICAgICAgICAgICAgICAgICAgICAgIHJldHVybkBydW5PblVpVGhyZWFkCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIHZhbCBpbnRlbnQgPSBJbnRlbnQodGhpc0BNYWluQWN0aXZpdHksIFZvaWNlU2VydmljZTo6Y2xhc3MuamF2YSkuYXBwbHkgewogICAgICAgICAgICAgICAgICAgICAgICBwdXRFeHRyYShWb2ljZVNlcnZpY2UuRVhUUkFfVE9LRU4sIHRva2VuKQogICAgICAgICAgICAgICAgICAgICAgICBwdXRFeHRyYShWb2ljZVNlcnZpY2UuRVhUUkFfQkFTRV9VUkwsIGJhc2UpCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIGlmIChCdWlsZC5WRVJTSU9OLlNES19JTlQgPj0gMjYpIHN0YXJ0Rm9yZWdyb3VuZFNlcnZpY2UoaW50ZW50KQogICAgICAgICAgICAgICAgICAgIGVsc2Ugc3RhcnRTZXJ2aWNlKGludGVudCkKICAgICAgICAgICAgICAgICAgICBpbkNhbGwgPSB0cnVlCiAgICAgICAgICAgICAgICAgICAgY2FsbEJ0bi50ZXh0ID0gIuaMguaWrSIKICAgICAgICAgICAgICAgICAgICBzdGF0dXNWaWV3LnRleHQgPSAi6YCa6K+d5Lit77yI6Iul5peg5aOw6Z+z77yM5qOA5p+l5ZCO56uv5pel5b+X5LiOIEdMTSDkvZnpop3vvIkiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9KQogICAgfQp9Cg==
+package com.example.eva
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import com.example.eva.voice.VoiceService
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import org.json.JSONObject
+import java.io.IOException
+
+/**
+ * 极简测试界面：填后端地址 -> 点开始通话 -> 先向 /auth/token 换 JWT -> 启动前台语音服务。
+ * 后端地址示例（局域网联调）: ws://192.168.1.10:8000
+ */
+class MainActivity : Activity() {
+
+    private lateinit var urlInput: EditText
+    private lateinit var userInput: EditText
+    private lateinit var statusView: TextView
+    private var inCall = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        urlInput = EditText(this).apply { hint = "后端地址，如 ws://192.168.1.10:8000" }
+        userInput = EditText(this).apply { hint = "用户ID"; setText("u1") }
+        statusView = TextView(this).apply { text = "未通话" }
+        val callBtn = Button(this).apply { text = "开始通话" }
+
+        callBtn.setOnClickListener {
+            if (inCall) {
+                stopService(Intent(this, VoiceService::class.java))
+                inCall = false
+                callBtn.text = "开始通话"
+                statusView.text = "已挂断"
+            } else {
+                ensurePermissions { fetchTokenAndStart(callBtn) }
+            }
+        }
+
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 48, 48, 48)
+            addView(urlInput)
+            addView(userInput)
+            addView(callBtn)
+            addView(statusView)
+        })
+    }
+
+    private fun ensurePermissions(next: () -> Unit) {
+        val need = mutableListOf(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) need.add(Manifest.permission.POST_NOTIFICATIONS)
+        val missing = need.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isEmpty()) next()
+        else {
+            pendingAction = next
+            requestPermissions(missing.toTypedArray(), 1)
+        }
+    }
+
+    private var pendingAction: (() -> Unit)? = null
+
+    override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
+        if (r.all { it == PackageManager.PERMISSION_GRANTED }) pendingAction?.invoke()
+        else Toast.makeText(this, "需要麦克风权限才能通话", Toast.LENGTH_SHORT).show()
+        pendingAction = null
+    }
+
+    private fun fetchTokenAndStart(callBtn: Button) {
+        val base = urlInput.text.toString().trim().trimEnd('/')
+        if (!base.startsWith("ws://") && !base.startsWith("wss://")) {
+            Toast.makeText(this, "先填后端地址（ws:// 开头）", Toast.LENGTH_SHORT).show()
+            return
+        }
+        statusView.text = "正在换取令牌…"
+        val httpBase = base.replaceFirst("ws://", "http://").replaceFirst("wss://", "https://")
+        val body = JSONObject().put("user_id", userInput.text.toString().trim())
+            .toString().toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url("$httpBase/auth/token").post(body).build()
+        OkHttpClient().newCall(req).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                runOnUiThread {
+                    statusView.text = "换票失败：${e.message}（确认后端已启动、地址可达）"
+                }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val token = JSONObject(response.body?.string().orEmpty()).optString("token")
+                runOnUiThread {
+                    if (token.isEmpty()) {
+                        statusView.text = "换票失败：后端没返回 token"
+                        return@runOnUiThread
+                    }
+                    val intent = Intent(this@MainActivity, VoiceService::class.java).apply {
+                        putExtra(VoiceService.EXTRA_TOKEN, token)
+                        putExtra(VoiceService.EXTRA_BASE_URL, base)
+                    }
+                    if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent)
+                    else startService(intent)
+                    inCall = true
+                    callBtn.text = "挂断"
+                    statusView.text = "通话中（若无声音，检查后端日志与 GLM 余额）"
+                }
+            }
+        })
+    }
+}
