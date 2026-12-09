@@ -17,7 +17,7 @@ TTS_URL = "https://dashscope.aliyuncs.com/api/v1/services/audio/tts/SpeechSynthe
 
 
 class CosyVoiceTts:
-    def __init__(self, api_key: str, model: str = "cosyvoice-v2", rate: float = 1.5):
+    def __init__(self, api_key: str, model: str = "cosyvoice-v2", rate: float = 1.4):
         self.api_key = api_key
         self.model = model
         self.rate = rate
