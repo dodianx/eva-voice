@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.example.eva.voice.VoiceService
@@ -31,6 +32,9 @@ class MainActivity : Activity() {
     private lateinit var urlInput: EditText
     private lateinit var userInput: EditText
     private lateinit var statusView: TextView
+    private lateinit var chatView: TextView
+    private lateinit var chatScroll: ScrollView
+    private lateinit var msgInput: EditText
     private var inCall = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +44,32 @@ class MainActivity : Activity() {
         userInput = EditText(this).apply { hint = "用户ID"; setText("u1") }
         statusView = TextView(this).apply { text = "未通话" }
         val callBtn = Button(this).apply { text = "开始通话" }
+
+        chatView = TextView(this).apply { text = "" }
+        chatScroll = ScrollView(this).apply {
+            addView(chatView)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        msgInput = EditText(this).apply { hint = "打字跟 Eva 说话…" }
+        val sendBtn = Button(this).apply { text = "发送" }
+        sendBtn.setOnClickListener {
+            val text = msgInput.text.toString().trim()
+            if (text.isEmpty()) return@setOnClickListener
+            if (!inCall || !VoiceService.sendTextInput(text)) {
+                Toast.makeText(this, "先开始通话再发消息", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            msgInput.text.clear()
+        }
+
+        // 字幕上屏：我的话（定稿）与 Eva 的每句回复
+        VoiceService.transcriptListener = { role, text, final ->
+            runOnUiThread {
+                if (role == "user" && final) appendChat("我：$text")
+                else if (role == "assistant") appendChat("Eva：$text")
+            }
+        }
 
         callBtn.setOnClickListener {
             if (inCall) {
@@ -59,7 +89,19 @@ class MainActivity : Activity() {
             addView(userInput)
             addView(callBtn)
             addView(statusView)
+            addView(chatScroll)
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(msgInput, LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                addView(sendBtn)
+            })
         })
+    }
+
+    private fun appendChat(line: String) {
+        chatView.append(if (chatView.text.isEmpty()) line else "\n$line")
+        chatScroll.post { chatScroll.fullScroll(ScrollView.FOCUS_DOWN) }
     }
 
     private fun ensurePermissions(next: () -> Unit) {
