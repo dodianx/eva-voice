@@ -36,13 +36,17 @@ class VoiceService : Service() {
             override fun onInterrupt() { eng.interruptPlayback() }
             override fun onEmotion(emotion: String) { /* TODO: 转发给 UI/数字人形象层 */ }
             override fun onState(state: String) { /* TODO: 更新 UI 状态（listening/thinking/speaking） */ }
-            override fun onTranscript(role: String, text: String, final: Boolean) { /* TODO: 上屏字幕 */ }
+            override fun onTranscript(role: String, text: String, final: Boolean) {
+                transcriptListener?.invoke(role, text, final)
+            }
             override fun onClosed(permanent: Boolean) { if (permanent) stopSelf() }
         }).also { it.start() }
+        activeClient = client
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        activeClient = null
         client?.stop()
         engine?.stop()
         super.onDestroy()
@@ -63,6 +67,19 @@ class VoiceService : Service() {
     }
 
     companion object {
+        /** 当前通话的客户端（供 UI 层打字发送用），无通话时为 null。 */
+        @Volatile var activeClient: VoiceRelayClient? = null
+
+        /** 字幕回调：(role, text, final) -> UI 层上屏。 */
+        @Volatile var transcriptListener: ((String, String, Boolean) -> Unit)? = null
+
+        /** 打字发送一条消息；未在通话中返回 false。 */
+        fun sendTextInput(text: String): Boolean {
+            val c = activeClient ?: return false
+            c.sendTextInput(text)
+            return true
+        }
+
         private const val NOTIF_ID = 42
         const val EXTRA_TOKEN = "extra_token"
         const val EXTRA_BASE_URL = "extra_base_url"
