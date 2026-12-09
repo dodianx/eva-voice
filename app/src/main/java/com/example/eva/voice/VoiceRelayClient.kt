@@ -115,5 +115,11 @@ class VoiceRelayClient(
         ws?.send("""{"type":"interrupt"}""")
     }
 
+    /** 打字聊天：发一条文本消息，后端跳过 ASR 直接回复（语音照常播）。 */
+    fun sendTextInput(text: String) {
+        val j = JSONObject().put("type", "text_input").put("text", text)
+        ws?.send(j.toString())
+    }
+
     companion object { private const val TAG = "VoiceRelay" }
 }
