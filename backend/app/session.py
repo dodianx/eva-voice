@@ -19,7 +19,7 @@ import base64
 import json
 import logging
 
-from fastapi import WebSocket
+from starlette.websockets import WebSocket
 
 from .characters import build_instructions, get_character
 from .config import Settings
