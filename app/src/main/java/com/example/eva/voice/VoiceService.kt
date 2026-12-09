@@ -82,7 +82,8 @@ class VoiceService : Service() {
         synchronized(replyText) { text = replyText.toString(); replyText.setLength(0) }
         if (pcm.size < 4800) return  // 不足 0.1 秒，不成条
         try {
-            val f = File(cacheDir, "eva_reply_${System.currentTimeMillis()}.wav")
+            val dir = File(filesDir, "voices").apply { mkdirs() }
+            val f = File(dir, "eva_reply_${System.currentTimeMillis()}.wav")
             FileOutputStream(f).use { it.write(wavBytes(pcm, 24000)) }
             chatListener?.invoke(text, f.absolutePath, pcm.size / 48000.0)
         } catch (e: Exception) {
