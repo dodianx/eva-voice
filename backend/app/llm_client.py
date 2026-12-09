@@ -22,7 +22,16 @@ class GlmChat:
         self.model = model
         self.session = requests.Session()  # 连接复用，省去每次 TLS 握手
 
-    def complete(self, messages: list[dict]) -> str:
+    async def complete(self, messages: list[dict]) -> str:
+        """非流式整段生成。同步 requests 放到线程里跑，避免阻塞事件循环。
+
+        2026-12-10 教训：此前 complete 是同步方法，cascade 里两处
+        `await self.llm.complete(...)`（流式失败回退、长期记忆总结）
+        都会 TypeError，只是回退路径很少触发才一直没暴露。
+        """
+        return await asyncio.to_thread(self._complete_sync, messages)
+
+    def _complete_sync(self, messages: list[dict]) -> str:
         resp = self.session.post(
             self.URL,
             json={"model": self.model, "messages": messages,
