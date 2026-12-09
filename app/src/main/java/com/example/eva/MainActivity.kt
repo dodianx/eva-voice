@@ -93,8 +93,6 @@ class MainActivity : Activity() {
         chatScroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#EDEDED"))
             addView(chatBox)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         // 恢复本地保存的聊天记录
         for (m in ChatStore.load(this)) {
@@ -184,15 +182,18 @@ class MainActivity : Activity() {
             }
         }
 
-        setContentView(LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(36, 24, 36, 24)
-            addView(topBar)
-            addView(statusView)
-            addView(chatScroll)
-            addView(inputRow)
-            addView(callBtn)
-        })
+        }
+        root.addView(topBar)
+        root.addView(statusView)
+        // 权重参数必须在 addView 时传，否则聊天区高度算错、把底部挤出屏幕
+        root.addView(chatScroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(inputRow)
+        root.addView(callBtn)
+        setContentView(root)
     }
 
     override fun onResume() {
