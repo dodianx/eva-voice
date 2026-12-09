@@ -12,6 +12,7 @@ import asyncio
 import json
 import logging
 import re
+from datetime import datetime
 
 from starlette.websockets import WebSocket
 
@@ -103,6 +104,10 @@ class CascadeSession:
             "output": {"format": "pcm16", "sample_rate": self.cfg.output_sample_rate},
         })
         await self._state_to("listening")
+        # 接通后 Eva 先开口（聊天伙伴不是客服：不等用户提问才说话）。
+        # 走 _reply 同一条管线，用户随时开口即可打断/接管，和普通回复
+        # 被打断的处理完全一致；问候失败只记日志，不影响通话。
+        self._reply_task = asyncio.create_task(self._greet())
 
         tasks = [asyncio.create_task(self._phone_to_asr()),
                  asyncio.create_task(self._asr_events())]
@@ -196,6 +201,9 @@ class CascadeSession:
         prompt = (self.character.persona +
                   "你的回复会被语音合成朗读出来，务必口语化、简短自然，"
                   "不要用任何符号、列表或 Markdown。")
+        now = datetime.now()
+        prompt += (f"\n现在是{now:%H}点{now:%M}分，聊天时可以自然地结合时间"
+                   "（比如夜深了提醒他早点休息、饭点聊聊吃的），但别每句都提。")
         if self.long_term:
             prompt += ("\n以下是你对这位用户的长期记忆，自然地用上它们，"
                        "不要生硬地复述或说你查了记忆：\n" + self.long_term)
@@ -242,7 +250,26 @@ class CascadeSession:
         finally:
             self._summarizing = False
 
-    async def _reply(self, user_text: str) -> None:
+    async def _greet(self) -> None:
+        """接通后的开场白：Eva 先开口，不等用户提问。
+
+        用一条合成指令走 _reply 管线（synthetic=True：指令本身不存记忆、
+        不进历史，只保存 Eva 说出的开场白）。结合 _system_prompt 里的时间
+        与长期记忆，让她顺着近况开个头。失败只记日志，不影响通话；
+        用户在她开口前先说话时，_handle_user_text 会取消这个任务接管。
+        """
+        try:
+            await self._reply(
+                "（电话刚接通，你先开口：自然地打个招呼，再顺手找个轻松的话题"
+                "开个头，可以结合现在的时间、你记得的他的近况随便聊一句。"
+                "不要问“有什么可以帮你的”。）",
+                synthetic=True)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("greeting failed")
+
+    async def _reply(self, user_text: str, *, synthetic: bool = False) -> None:
         """流式管线：LLM 边生成边切句，TTS 工人边合成边播。
 
         旧版要等 LLM 全文生成完才合成第一句，首音延迟 = ASR 断句
@@ -309,8 +336,12 @@ class CascadeSession:
             await self._state_to("listening")
         text = _clean(full)
         if text:
-            self.history += [{"role": "user", "content": user_text},
-                             {"role": "assistant", "content": text}]
+            if synthetic:
+                # 开场白没有真实的用户输入：只记 Eva 这一句，不伪造用户轮次
+                self.history += [{"role": "assistant", "content": text}]
+            else:
+                self.history += [{"role": "user", "content": user_text},
+                                 {"role": "assistant", "content": text}]
             self.history = self.history[-10:]
             await memory_store.save_turn(self.user_id, "assistant", text)
             # 长期记忆总结放后台跑，不拖慢下一轮对话
