@@ -1,34 +1,80 @@
-"""文本大模型客户端（级联模式的大脑）：智谱 GLM-4-Flash 对话。
+"""GLM 文本对话（智谱 chat completions）。
 
-2026-12-09 沙箱实测：POST https://open.bigmodel.cn/api/paas/v4/chat/completions。
-用 requests 而非 httpx：沙箱/Termux 的代理环境下 requests 更稳；
-回复按产品设定只有 1-3 句，非流式整段返回的延迟可接受（实测约 1-2 秒），
-合成环节再逐句切分播报。同步调用放线程里执行，不阻塞事件循环。
+实测记录（2026-12-09）：沙箱环境 httpx 走代理会报 Invalid port，
+requests 正常，故用 requests + asyncio.to_thread / 异步迭代桥接。
+
+两种模式：
+- complete()：非流式，等全文（保留作回退）。
+- stream()：流式 SSE，逐段 yield 文本增量；级联会话用它实现
+  「LLM 边生成、TTS 边合成」，首句音频不必等全文生成完。
 """
 import asyncio
-import logging
+import json
 
 import requests
 
-log = logging.getLogger("llm")
-
-CHAT_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
-
 
 class GlmChat:
+    URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+
     def __init__(self, api_key: str, model: str = "glm-4-flash"):
         self.api_key = api_key
         self.model = model
+        self.session = requests.Session()  # 连接复用，省去每次 TLS 握手
 
-    def _complete_sync(self, messages: list[dict]) -> str:
-        resp = requests.post(
-            CHAT_URL,
-            json={"model": self.model, "messages": messages},
+    def complete(self, messages: list[dict]) -> str:
+        resp = self.session.post(
+            self.URL,
+            json={"model": self.model, "messages": messages,
+                  "temperature": 0.8, "max_tokens": 300},
             headers={"Authorization": f"Bearer {self.api_key}"},
-            timeout=60,
+            timeout=30,
         )
         resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"]
+        return resp.json()["choices"][0]["message"]["content"].strip()
 
-    async def complete(self, messages: list[dict]) -> str:
-        return await asyncio.to_thread(self._complete_sync, messages)
+    async def stream(self, messages: list[dict]):
+        """异步生成器：逐段产出回复文本增量。"""
+        queue: asyncio.Queue = asyncio.Queue()
+        loop = asyncio.get_running_loop()
+
+        def _produce():
+            try:
+                with self.session.post(
+                    self.URL,
+                    json={"model": self.model, "messages": messages,
+                          "temperature": 0.8, "max_tokens": 300,
+                          "stream": True},
+                    headers={"Authorization": f"Bearer {self.api_key}"},
+                    timeout=30, stream=True,
+                ) as resp:
+                    resp.raise_for_status()
+                    for line in resp.iter_lines(decode_unicode=True):
+                        if not line or not line.startswith("data:"):
+                            continue
+                        data = line[5:].strip()
+                        if data == "[DONE]":
+                            break
+                        try:
+                            delta = (json.loads(data)["choices"][0]
+                                     .get("delta", {}).get("content") or "")
+                        except Exception:
+                            continue
+                        if delta:
+                            loop.call_soon_threadsafe(queue.put_nowait, delta)
+            except Exception as exc:  # noqa: BLE001
+                loop.call_soon_threadsafe(queue.put_nowait, exc)
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+
+        fut = loop.run_in_executor(None, _produce)
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                if isinstance(item, Exception):
+                    raise item
+                yield item
+        finally:
+            await asyncio.gather(fut, return_exceptions=True)
