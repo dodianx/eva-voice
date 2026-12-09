@@ -35,10 +35,11 @@ class Settings:
     voice_pipeline: str = field(default_factory=lambda: _env("VOICE_PIPELINE", "realtime"))
     llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "glm-4-flash"))
     tts_model: str = field(default_factory=lambda: _env("TTS_MODEL", "cosyvoice-v2"))
-    # 合成语速 0.5~2.0：曾定 1.4，但用户反馈倍速压得语调发平、听着机械，
-    # 2026-12-10 逐档试听后定为 1.15（自然优先）。.env TTS_RATE 可调，
-    # 注意服务器 .env 里若写了 TTS_RATE 会覆盖此默认值。
-    tts_rate: float = field(default_factory=lambda: float(_env("TTS_RATE", "1.15")))
+    # 合成语速 0.5~2.0：曾定 1.4，用户反馈倍速压得语调发平、听着机械；
+    # 2026-12-10 逐档试听改到 1.15，真机又反馈讲话拖，最终定为 1.25
+    # （自然与利落的折中）。.env TTS_RATE 可调，注意服务器 .env 里若写了
+    # TTS_RATE 会覆盖此默认值。
+    tts_rate: float = field(default_factory=lambda: float(_env("TTS_RATE", "1.25")))
     glm_ws_url: str = field(default_factory=lambda: _env(
         "GLM_WS_URL", "wss://open.bigmodel.cn/api/paas/v4/realtime"))
     glm_model: str = field(default_factory=lambda: _env("GLM_MODEL", "glm-realtime-flash"))
