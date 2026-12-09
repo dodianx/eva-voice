@@ -300,7 +300,11 @@ class CascadeSession:
                         if not seg:
                             break
                         held += seg
-                        if len(held) >= 4:
+                        # 攒够 10 字再送合成：太短的碎段每段都要重新起调，
+                        # 句间像机器人逐句念（2026-12-10 用户反馈"机械"后
+                        # 由 4 提高到 10）；整段回复很短时靠结尾的兜底
+                        # flush 送出，不会丢话。代价是首音略晚一点点。
+                        if len(held) >= 10:
                             await queue.put(held)
                             held = ""
             except Exception:
