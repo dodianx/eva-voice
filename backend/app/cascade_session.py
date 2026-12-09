@@ -44,7 +44,12 @@ class CascadeSession:
         self.history: list[dict] = []
         self._state = ""
         self._reply_task: asyncio.Task | None = None
-        self._speaking = False
+        # 回复阶段：idle -> thinking（LLM 生成中）-> speaking（正在播 TTS）
+        # 打断只允许在 speaking 阶段触发；thinking 阶段的新句子与上一句合并重答。
+        # 2026-12-09 真机教训：ASR 的零碎 partial 若在 thinking 阶段就打断，
+        # 回复永远被自己掐死，表现为"识别都对、就是没声音"。
+        self._phase = "idle"
+        self._last_user_text = "" 
 
     async def _state_to(self, state: str) -> None:
         if state != self._state:
@@ -105,7 +110,7 @@ class CascadeSession:
     async def _asr_events(self) -> None:
         async for ev in self.asr.events():
             if ev["type"] == "partial":
-                if self._speaking:
+                if self._phase == "speaking" and len(ev["text"]) >= 2:
                     await self._interrupt()
                 await self.phone.send_json({"type": "transcript", "role": "user",
                                             "text": ev["text"], "final": False})
@@ -117,8 +122,14 @@ class CascadeSession:
                 await self.phone.send_json({"type": "transcript", "role": "user",
                                             "text": text, "final": True})
                 await memory_store.save_turn(self.user_id, "user", text)
-                if self._reply_task is not None and not self._reply_task.done():
+                if (self._reply_task is not None and not self._reply_task.done()
+                        and self._phase == "thinking" and self._last_user_text):
+                    # ASR 把一句话切成两段：合并后重新回答，别把前半句丢了
                     self._reply_task.cancel()
+                    text = self._last_user_text + text
+                elif self._reply_task is not None and not self._reply_task.done():
+                    self._reply_task.cancel()
+                self._last_user_text = text
                 self._reply_task = asyncio.create_task(self._reply(text))
             elif ev["type"] == "error":
                 await self.phone.send_json({"type": "error",
@@ -129,10 +140,10 @@ class CascadeSession:
     async def _interrupt(self) -> None:
         if self._reply_task is not None and not self._reply_task.done():
             self._reply_task.cancel()
-        if self._speaking:
-            self._speaking = False
+        if self._phase == "speaking":
             await self.phone.send_json({"type": "interrupt"})
-            await self._state_to("listening")
+        self._phase = "idle"
+        await self._state_to("listening")
 
     def _system_prompt(self) -> str:
         return (self.character.persona +
@@ -140,7 +151,7 @@ class CascadeSession:
                 "不要用任何符号、列表或 Markdown。")
 
     async def _reply(self, user_text: str) -> None:
-        self._speaking = True
+        self._phase = "thinking"
         await self._state_to("thinking")
         messages = ([{"role": "system", "content": self._system_prompt()}]
                     + self.history
@@ -157,8 +168,14 @@ class CascadeSession:
         except asyncio.CancelledError:
             log.info("reply interrupted")
             raise
+        except Exception:
+            log.exception("reply failed")
+            try:
+                await self.phone.send_json({"type": "error", "message": "回复生成失败"})
+            except Exception:
+                pass
         finally:
-            self._speaking = False
+            self._phase = "idle"
             await self._state_to("listening")
         text = _clean(full)
         if text:
@@ -174,6 +191,7 @@ class CascadeSession:
         await self.phone.send_json({"type": "transcript", "role": "assistant",
                                     "text": text, "final": False})
         pcm = await self.tts.synthesize(text, self.character.tts_voice)
+        self._phase = "speaking"
         await self._state_to("speaking")
         for i in range(0, len(pcm), CHUNK):
             await self.phone.send_bytes(pcm[i:i + CHUNK])
