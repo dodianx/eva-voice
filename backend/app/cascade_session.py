@@ -152,25 +152,51 @@ class CascadeSession:
                 "不要用任何符号、列表或 Markdown。")
 
     async def _reply(self, user_text: str) -> None:
+        """流式管线：LLM 边生成边切句，TTS 工人边合成边播。
+
+        旧版要等 LLM 全文生成完才合成第一句，首音延迟 = ASR 断句
+        + LLM 全程 + 第一句合成。改后首音 ≈ 断句 + LLM 首句 + 一句合成。
+        """
         self._phase = "thinking"
         await self._state_to("thinking")
         messages = ([{"role": "system", "content": self._system_prompt()}]
                     + self.history
                     + [{"role": "user", "content": user_text}])
+        queue: asyncio.Queue = asyncio.Queue()
+        worker = asyncio.create_task(self._speak_worker(queue))
         full = ""
         try:
             await self.phone.send_json({"type": "emotion", "emotion": "neutral"})
-            full = await self.llm.complete(messages)
-            parts = [s for s in _SENTENCE_END.split(_clean(full)) if s.strip()]
-            # split 把标点吃掉了，逐句播报时补回句号不影响听感；直接逐段合成
-            segments = [seg.strip() for seg in re.split(r"(?<=[。！？!?；;])", _clean(full))]
-            for seg in [s for s in segments if s.strip()] or parts:
-                await self._speak(seg)
+            buf = ""
+            try:
+                async for delta in self.llm.stream(messages):
+                    full += delta
+                    buf += delta
+                    while True:
+                        seg, buf = self._cut(buf, final=False)
+                        if not seg:
+                            break
+                        await queue.put(seg)
+            except Exception:
+                if not full:
+                    # 流式不可用且一个字都没出：回退非流式整段生成
+                    log.warning("llm stream failed, fallback to complete")
+                    full = await self.llm.complete(messages)
+                    buf = full
+                else:
+                    raise
+            seg, _ = self._cut(buf, final=True)
+            if seg:
+                await queue.put(seg)
+            await queue.put(None)
+            await worker
         except asyncio.CancelledError:
             log.info("reply interrupted")
+            worker.cancel()
             raise
         except Exception:
             log.exception("reply failed")
+            worker.cancel()
             try:
                 await self.phone.send_json({"type": "error", "message": "回复生成失败"})
             except Exception:
@@ -184,6 +210,30 @@ class CascadeSession:
                              {"role": "assistant", "content": text}]
             self.history = self.history[-10:]
             await memory_store.save_turn(self.user_id, "assistant", text)
+
+    @staticmethod
+    def _cut(buf: str, final: bool) -> tuple[str, str]:
+        """从缓冲里切出第一段可合成的文本，返回 (段落, 剩余)。
+
+        优先在句末标点处切；缓冲较长时在逗号处先切，让首音更早出来。
+        """
+        m = _SENTENCE_END.search(buf)
+        if m:
+            return buf[:m.end()], buf[m.end():]
+        if final:
+            return buf, ""
+        if len(buf) >= 14:
+            idx = max(buf.rfind("，"), buf.rfind("、"), buf.rfind(","))
+            if idx >= 6:
+                return buf[:idx + 1], buf[idx + 1:]
+        return "", buf
+
+    async def _speak_worker(self, queue: asyncio.Queue) -> None:
+        while True:
+            seg = await queue.get()
+            if seg is None:
+                return
+            await self._speak(seg)
 
     async def _speak(self, sentence: str) -> None:
         text = _clean(sentence)
