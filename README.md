@@ -1,1 +1,19 @@
-IyBFdmFWb2ljZSDlronljZPlrqLmiLfnq68KCkFJIOaVsOWtl+S6uui9r+S7tueahOWuieWNk+ivremfs+WuouaIt+err++8iOe6r+ivremfs+mTvui3r++8ie+8jOS4jiBgYmFja2VuZC92b2ljZWAg5Lit6L2s5pyN5Yqh6YWN5aWX77yaCkdMTS1SZWFsdGltZSDlr7nor53lpKfohJEgKyBTUUxpdGUg6K6w5b+GICsgSldUIOmJtOadg++8m+mfs+iJsuWFi+mahui1sOeZvueCvCBDb3N5Vm9pY2XvvIjlkI7nq6/kvqfvvInjgIIKCiMjIOS6keerr+aJk+WMhe+8iOaXoOmcgOeUteiEke+8iQrmjqjpgIHliLAgbWFpbiDliIbmlK/lkI7vvIxHaXRIdWIgQWN0aW9ucyDoh6rliqjnvJbor5EgZGVidWcgQVBLIOW5tuWPkeW4g+WIsCBSZWxlYXNlc++8jArmiYvmnLrmiZPlvIAgUmVsZWFzZXMg6aG16Z2i5Y2z5Y+v5LiL6L295a6J6KOF44CCCgojIyDkvb/nlKgKMS4g5YWI5ZCv5Yqo5ZCO56uv77yIYmFja2VuZC92b2ljZe+8jGRvY2tlciBjb21wb3NlIHVwIC1k77yJ44CCCjIuIEFwcCDph4zloavlkI7nq6/lnLDlnYDvvIjlpoIgYHdzOi8vMTkyLjE2OC4xLjEwOjgwMDBg77yJ5ZKM55So5oi3IElE77yM54K544CM5byA5aeL6YCa6K+d44CN44CCCjMuIOmmluasoeS8mueUs+ivt+m6puWFi+mjjuadg+mZkO+8m+mAmuivneeUseWJjeWPsOacjeWKoeaJv+i9ve+8jOmUgeWxj+S4jeS4reaWreOAggoKIyMg57uT5p6ECi0gYE1haW5BY3Rpdml0eS5rdGAg4oCUIOaegeeugOa1i+ivleeVjOmdou+8muaNoiBKV1TjgIHlkK/lgZzpgJror50KLSBgdm9pY2UvVm9pY2VSZWxheUNsaWVudC5rdGAg4oCUIFdlYlNvY2tldCDlrqLmiLfnq6/vvIjmlq3nur/oh6rliqjph43ov57vvIkKLSBgdm9pY2UvQXVkaW9FbmdpbmUua3RgIOKAlCDpuqblhYvpo47ph4fpm4bvvIhBRUMv6ZmN5Zmq77yJ5LiO6K+t6Z+z5pKt5pS+Ci0gYHZvaWNlL1ZvaWNlU2VydmljZS5rdGAg4oCUIOWJjeWPsOacjeWKoe+8jOi/nuaOpeS4pOerrwo=
+# EvaVoice 安卓客户端
+
+AI 数字人软件的安卓语音客户端（纯语音链路），与 `backend/voice` 中转服务配套：
+GLM-Realtime 对话大脑 + SQLite 记忆 + JWT 鉴权；音色克隆走百炼 CosyVoice（后端侧）。
+
+## 云端打包（无需电脑）
+推送到 main 分支后，GitHub Actions 自动编译 debug APK 并发布到 Releases，
+手机打开 Releases 页面即可下载安装。
+
+## 使用
+1. 先启动后端（backend/voice，docker compose up -d）。
+2. App 里填后端地址（如 `ws://192.168.1.10:8000`）和用户 ID，点「开始通话」。
+3. 首次会申请麦克风权限；通话由前台服务承载，锁屏不中断。
+
+## 结构
+- `MainActivity.kt` — 极简测试界面：换 JWT、启停通话
+- `voice/VoiceRelayClient.kt` — WebSocket 客户端（断线自动重连）
+- `voice/AudioEngine.kt` — 麦克风采集（AEC/降噪）与语音播放
+- `voice/VoiceService.kt` — 前台服务，连接两端
