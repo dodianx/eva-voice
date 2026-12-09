@@ -82,11 +82,17 @@ class CallSession:
         return data
 
     async def _phone_to_glm(self) -> None:
+        frames, nbytes = 0, 0
         while True:
             msg = await self.phone.receive()
             if msg["type"] == "websocket.disconnect":
+                log.info("phone disconnected frames=%d bytes=%d", frames, nbytes)
                 return
             if msg.get("bytes"):
+                frames += 1
+                nbytes += len(msg["bytes"])
+                if frames == 1 or frames % 250 == 0:
+                    log.info("phone audio frames=%d bytes=%d", frames, nbytes)
                 await self.glm.send_audio(msg["bytes"])
             elif msg.get("text"):
                 data = json.loads(msg["text"])
@@ -97,8 +103,11 @@ class CallSession:
                     await self.phone.send_json({"type": "interrupt"})
 
     async def _glm_to_phone(self) -> None:
+        audio_bytes = 0
         async for ev in self.glm.events():
             t = ev.get("type")
+            if t != "response.audio.delta":
+                log.info("glm event: %s", t)
             if t == "input_audio_buffer.speech_started":
                 # 用户开口：让手机立刻停播；服务端 VAD 会自行中断当前回复
                 await self.phone.send_json({"type": "interrupt"})
@@ -108,6 +117,7 @@ class CallSession:
                 self._emotion_sent = False
                 await self._state_to("thinking")
             elif t == "response.audio.delta":
+                audio_bytes += len(ev["delta"]) * 3 // 4  # base64 长度换算回字节数（近似）
                 await self._state_to("speaking")
                 await self.phone.send_bytes(base64.b64decode(ev["delta"]))
             elif t == "response.audio_transcript.delta":
@@ -134,6 +144,8 @@ class CallSession:
                     await self.phone.send_json({"type": "emotion", "emotion": emotion})
                     self._emotion_sent = True
             elif t == "response.done":
+                log.info("glm response done, audio sent this turn ~%d bytes", audio_bytes)
+                audio_bytes = 0
                 if not self._emotion_sent:
                     # 兜底：模型本轮漏调 set_emotion 时补发 neutral，避免 3D 表情卡在上一轮
                     await self.phone.send_json({"type": "emotion", "emotion": "neutral"})
