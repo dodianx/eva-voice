@@ -37,6 +37,7 @@ class VoiceService : Service() {
 
         val eng = AudioEngine(onMicFrame = { frame -> client?.sendAudio(frame) })
         engine = eng
+        activeEngine = eng
         client = VoiceRelayClient(baseUrl, { token }, object : VoiceRelayClient.Listener {
             override fun onReady() { eng.start() }
             override fun onAudio(pcm24k: ByteArray) {
@@ -67,6 +68,7 @@ class VoiceService : Service() {
 
     override fun onDestroy() {
         activeClient = null
+        activeEngine = null
         client?.stop()
         engine?.stop()
         super.onDestroy()
@@ -131,6 +133,16 @@ class VoiceService : Service() {
 
         /** 整段回复回调：(文字稿, WAV 文件路径, 时长秒) -> UI 层生成语音条。 */
         @Volatile var chatListener: ((String, String, Double) -> Unit)? = null
+
+        /** 当前通话的音频引擎（供 UI 开关麦克风）。 */
+        @Volatile var activeEngine: AudioEngine? = null
+
+        /** 开/关麦克风；未在通话中返回 false。 */
+        fun setMicEnabled(on: Boolean): Boolean {
+            val e = activeEngine ?: return false
+            e.setMicEnabled(on)
+            return true
+        }
 
         /** 打字发送一条消息；未在通话中返回 false。 */
         fun sendTextInput(text: String): Boolean {
