@@ -94,6 +94,19 @@ class MainActivity : Activity() {
 
         msgInput = EditText(this).apply { hint = "打字跟 Eva 说话…" }
         val sendBtn = Button(this).apply { text = "发送" }
+        var micOn = true
+        val micBtn = Button(this).apply { text = "🎤 开" }
+        micBtn.setOnClickListener {
+            if (!inCall) {
+                Toast.makeText(this, "先开始通话", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            micOn = !micOn
+            if (VoiceService.setMicEnabled(micOn)) {
+                micBtn.text = if (micOn) "🎤 开" else "🔇 关"
+                statusView.text = if (micOn) "通话中 · 麦克风开" else "通话中 · 麦克风已关（只能打字）"
+            }
+        }
         sendBtn.setOnClickListener {
             val text = msgInput.text.toString().trim()
             if (text.isEmpty()) return@setOnClickListener
@@ -133,6 +146,7 @@ class MainActivity : Activity() {
                 addView(msgInput, LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
                 addView(sendBtn)
+                addView(micBtn)
             })
         })
     }
