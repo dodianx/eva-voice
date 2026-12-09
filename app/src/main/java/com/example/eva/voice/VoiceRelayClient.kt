@@ -1,1 +1,119 @@
-cGFja2FnZSBjb20uZXhhbXBsZS5ldmEudm9pY2UKCmltcG9ydCBhbmRyb2lkLnV0aWwuTG9nCmltcG9ydCBva2h0dHAzLioKaW1wb3J0IG9raW8uQnl0ZVN0cmluZwppbXBvcnQgb2tpby5CeXRlU3RyaW5nLkNvbXBhbmlvbi50b0J5dGVTdHJpbmcKaW1wb3J0IG9yZy5qc29uLkpTT05PYmplY3QKaW1wb3J0IGphdmEudXRpbC5jb25jdXJyZW50LlRpbWVVbml0CmltcG9ydCBrb3RsaW4ubWF0aC5taW4KaW1wb3J0IGtvdGxpbi5tYXRoLnBvdwoKLyoqCiAqIOWQjuerr+ivremfs+S4rei9rCBXZWJTb2NrZXQg5a6i5oi356uv77yIT2tIdHRw77yJ44CCCiAqIOWNj+iuruS4jiBiYWNrZW5kL3ZvaWNlL2FwcC9zZXNzaW9uLnB5IOWvueW6lO+8mgogKiAgLSDov57mjqU6IHdzczovL2hvc3Qvd3MvY2FsbD90b2tlbj08SldUPgogKiAgLSDkuIrooYw6IOWFiOWPkSB7InR5cGUiOiJzdGFydCIsLi4ufe+8jOS5i+WQjuaMgee7reWPkSBQQ00gMTZrSHog5LqM6L+b5Yi25bin77yI5ZCr6Z2Z6Z+z5bin5LiN6IO95YGc77yJCiAqICAtIOS4i+ihjDog5LqM6L+b5Yi2ID0gUENNIDI0a0h6IOivremfs++8m+aWh+acrCA9IHJlYWR5L3N0YXRlL2ludGVycnVwdC9lbW90aW9uL3RyYW5zY3JpcHQvZXJyb3IKICog5pat57q/6Ieq5Yqo6YeN6L+e77yI5oyH5pWw6YCA6YG/IDFz4oaSMzBz77yJ77yM6YeN6L+e5ZCO6Ieq5Yqo6YeN5Y+RIHN0YXJ077ybR0xNIOS+p+aYr+aWsOS8muivne+8jAogKiDkuIrkuIvmlofpnaDlkI7nq6/orrDlv4bmkZjopoHms6jlhaXooZTmjqXvvIzmiYDku6Xph43ov57lr7nnlKjmiLfln7rmnKzml6DmhJ/jgIIKICovCmNsYXNzIFZvaWNlUmVsYXlDbGllbnQoCiAgICBwcml2YXRlIHZhbCBiYXNlVXJsOiBTdHJpbmcsICAgICAgICAgIC8vIOWmgiAid3NzOi8vYXBpLmV4YW1wbGUuY29tIgogICAgcHJpdmF0ZSB2YWwgdG9rZW5Qcm92aWRlcjogKCkgLT4gU3RyaW5nLCAgLy8g5q+P5qyh6L+e5o6l5pe25Y+W5pyA5pawIEpXVAogICAgcHJpdmF0ZSB2YWwgbGlzdGVuZXI6IExpc3RlbmVyLAopIHsKICAgIGludGVyZmFjZSBMaXN0ZW5lciB7CiAgICAgICAgZnVuIG9uUmVhZHkoKQogICAgICAgIGZ1biBvbkF1ZGlvKHBjbTI0azogQnl0ZUFycmF5KQogICAgICAgIGZ1biBvbkludGVycnVwdCgpCiAgICAgICAgZnVuIG9uRW1vdGlvbihlbW90aW9uOiBTdHJpbmcpCiAgICAgICAgZnVuIG9uU3RhdGUoc3RhdGU6IFN0cmluZykKICAgICAgICBmdW4gb25UcmFuc2NyaXB0KHJvbGU6IFN0cmluZywgdGV4dDogU3RyaW5nLCBmaW5hbDogQm9vbGVhbikKICAgICAgICBmdW4gb25DbG9zZWQocGVybWFuZW50OiBCb29sZWFuKQogICAgfQoKICAgIHByaXZhdGUgdmFsIGNsaWVudCA9IE9rSHR0cENsaWVudC5CdWlsZGVyKCkKICAgICAgICAucGluZ0ludGVydmFsKDIwLCBUaW1lVW5pdC5TRUNPTkRTKQogICAgICAgIC5idWlsZCgpCgogICAgQFZvbGF0aWxlIHByaXZhdGUgdmFyIHdzOiBXZWJTb2NrZXQ/ID0gbnVsbAogICAgQFZvbGF0aWxlIHByaXZhdGUgdmFyIHN0b3BwZWQgPSBmYWxzZQogICAgcHJpdmF0ZSB2YXIgcmV0cnlDb3VudCA9IDAKCiAgICBmdW4gc3RhcnQoKSB7CiAgICAgICAgc3RvcHBlZCA9IGZhbHNlCiAgICAgICAgY29ubmVjdCgpCiAgICB9CgogICAgZnVuIHN0b3AoKSB7CiAgICAgICAgc3RvcHBlZCA9IHRydWUKICAgICAgICB3cz8uY2xvc2UoMTAwMCwgInVzZXIgaGFuZ3VwIikKICAgICAgICB3cyA9IG51bGwKICAgIH0KCiAgICBwcml2YXRlIGZ1biBjb25uZWN0KCkgewogICAgICAgIHZhbCByZXEgPSBSZXF1ZXN0LkJ1aWxkZXIoKQogICAgICAgICAgICAudXJsKCIkYmFzZVVybC93cy9jYWxsP3Rva2VuPSR7dG9rZW5Qcm92aWRlcigpfSIpCiAgICAgICAgICAgIC5idWlsZCgpCiAgICAgICAgd3MgPSBjbGllbnQubmV3V2ViU29ja2V0KHJlcSwgb2JqZWN0IDogV2ViU29ja2V0TGlzdGVuZXIoKSB7CiAgICAgICAgICAgIG92ZXJyaWRlIGZ1biBvbk9wZW4od2ViU29ja2V0OiBXZWJTb2NrZXQsIHJlc3BvbnNlOiBSZXNwb25zZSkgewogICAgICAgICAgICAgICAgcmV0cnlDb3VudCA9IDAKICAgICAgICAgICAgICAgIHdlYlNvY2tldC5zZW5kKCIiInsidHlwZSI6InN0YXJ0IiwiY2hhcmFjdGVyX2lkIjoiZXZhIn0iIiIpCiAgICAgICAgICAgICAgICBMb2cuaShUQUcsICJjb25uZWN0ZWQiKQogICAgICAgICAgICB9CgogICAgICAgICAgICBvdmVycmlkZSBmdW4gb25NZXNzYWdlKHdlYlNvY2tldDogV2ViU29ja2V0LCBieXRlczogQnl0ZVN0cmluZykgewogICAgICAgICAgICAgICAgbGlzdGVuZXIub25BdWRpbyhieXRlcy50b0J5dGVBcnJheSgpKQogICAgICAgICAgICB9CgogICAgICAgICAgICBvdmVycmlkZSBmdW4gb25NZXNzYWdlKHdlYlNvY2tldDogV2ViU29ja2V0LCB0ZXh0OiBTdHJpbmcpIHsKICAgICAgICAgICAgICAgIHZhbCBqID0gSlNPTk9iamVjdCh0ZXh0KQogICAgICAgICAgICAgICAgd2hlbiAoai5vcHRTdHJpbmcoInR5cGUiKSkgewogICAgICAgICAgICAgICAgICAgICJyZWFkeSIgLT4gbGlzdGVuZXIub25SZWFkeSgpCiAgICAgICAgICAgICAgICAgICAgImludGVycnVwdCIgLT4gbGlzdGVuZXIub25JbnRlcnJ1cHQoKQogICAgICAgICAgICAgICAgICAgICJlbW90aW9uIiAtPiBsaXN0ZW5lci5vbkVtb3Rpb24oai5vcHRTdHJpbmcoImVtb3Rpb24iKSkKICAgICAgICAgICAgICAgICAgICAic3RhdGUiIC0+IGxpc3RlbmVyLm9uU3RhdGUoai5vcHRTdHJpbmcoInN0YXRlIikpCiAgICAgICAgICAgICAgICAgICAgInRyYW5zY3JpcHQiIC0+IGxpc3RlbmVyLm9uVHJhbnNjcmlwdCgKICAgICAgICAgICAgICAgICAgICAgICAgai5vcHRTdHJpbmcoInJvbGUiKSwgai5vcHRTdHJpbmcoInRleHQiKSwgai5vcHRCb29sZWFuKCJmaW5hbCIpKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CgogICAgICAgICAgICBvdmVycmlkZSBmdW4gb25GYWlsdXJlKHdlYlNvY2tldDogV2ViU29ja2V0LCB0OiBUaHJvd2FibGUsIHJlc3BvbnNlOiBSZXNwb25zZT8pIHsKICAgICAgICAgICAgICAgIExvZy53KFRBRywgIndzIGZhaWx1cmU6ICR7dC5tZXNzYWdlfSIpCiAgICAgICAgICAgICAgICBzY2hlZHVsZVJlY29ubmVjdCgpCiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIG92ZXJyaWRlIGZ1biBvbkNsb3NlZCh3ZWJTb2NrZXQ6IFdlYlNvY2tldCwgY29kZTogSW50LCByZWFzb246IFN0cmluZykgewogICAgICAgICAgICAgICAgLy8gNDQwMT3pibTmnYPlpLHotKXvvIjkuI3ph43ov57vvIzljrvliLfmlrAgdG9rZW4v6YeN5paw55m75b2V77yJ77ybNDQyOT3lt7LmnInpgJror50KICAgICAgICAgICAgICAgIGlmIChjb2RlID09IDQ0MDEgfHwgY29kZSA9PSA0NDI5KSB7CiAgICAgICAgICAgICAgICAgICAgbGlzdGVuZXIub25DbG9zZWQocGVybWFuZW50ID0gdHJ1ZSkKICAgICAgICAgICAgICAgIH0gZWxzZSBpZiAoIXN0b3BwZWQpIHsKICAgICAgICAgICAgICAgICAgICBzY2hlZHVsZVJlY29ubmVjdCgpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9KQogICAgfQoKICAgIHByaXZhdGUgZnVuIHNjaGVkdWxlUmVjb25uZWN0KCkgewogICAgICAgIGlmIChzdG9wcGVkKSByZXR1cm4KICAgICAgICB2YWwgZGVsYXlNcyA9IG1pbigzMF8wMDBMLCAoMTAwMEwgKiAyLjAucG93KHJldHJ5Q291bnQpKS50b0xvbmcoKSkKICAgICAgICByZXRyeUNvdW50KysKICAgICAgICBMb2cuaShUQUcsICJyZWNvbm5lY3QgaW4gJHtkZWxheU1zfW1zIChhdHRlbXB0ICRyZXRyeUNvdW50KSIpCiAgICAgICAgVGhyZWFkIHsKICAgICAgICAgICAgVGhyZWFkLnNsZWVwKGRlbGF5TXMpCiAgICAgICAgICAgIGlmICghc3RvcHBlZCkgY29ubmVjdCgpCiAgICAgICAgfS5zdGFydCgpCiAgICB9CgogICAgLyoqIOS4iuihjOS4gOW4p+m6puWFi+mjjiBQQ03vvIgxNmtIei8xNmJpdC/ljZXlo7DpgZPvvInjgILnlLEgQXVkaW9FbmdpbmUg55qE5b2V6Z+z57q/56iL6LCD55So44CCICovCiAgICBmdW4gc2VuZEF1ZGlvKHBjbTogQnl0ZUFycmF5KSB7CiAgICAgICAgd3M/LnNlbmQocGNtLnRvQnl0ZVN0cmluZygpKQogICAgfQoKICAgIGZ1biBzZW5kSW50ZXJydXB0KCkgewogICAgICAgIHdzPy5zZW5kKCIiInsidHlwZSI6ImludGVycnVwdCJ9IiIiKQogICAgfQoKICAgIGNvbXBhbmlvbiBvYmplY3QgeyBwcml2YXRlIGNvbnN0IHZhbCBUQUcgPSAiVm9pY2VSZWxheSIgfQp9Cg==
+package com.example.eva.voice
+
+import android.util.Log
+import okhttp3.*
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+import kotlin.math.min
+import kotlin.math.pow
+
+/**
+ * 后端语音中转 WebSocket 客户端（OkHttp）。
+ * 协议与 backend/voice/app/session.py 对应：
+ *  - 连接: wss://host/ws/call?token=<JWT>
+ *  - 上行: 先发 {"type":"start",...}，之后持续发 PCM 16kHz 二进制帧（含静音帧不能停）
+ *  - 下行: 二进制 = PCM 24kHz 语音；文本 = ready/state/interrupt/emotion/transcript/error
+ * 断线自动重连（指数退避 1s→30s），重连后自动重发 start；GLM 侧是新会话，
+ * 上下文靠后端记忆摘要注入衔接，所以重连对用户基本无感。
+ */
+class VoiceRelayClient(
+    private val baseUrl: String,          // 如 "wss://api.example.com"
+    private val tokenProvider: () -> String,  // 每次连接时取最新 JWT
+    private val listener: Listener,
+) {
+    interface Listener {
+        fun onReady()
+        fun onAudio(pcm24k: ByteArray)
+        fun onInterrupt()
+        fun onEmotion(emotion: String)
+        fun onState(state: String)
+        fun onTranscript(role: String, text: String, final: Boolean)
+        fun onClosed(permanent: Boolean)
+    }
+
+    private val client = OkHttpClient.Builder()
+        .pingInterval(20, TimeUnit.SECONDS)
+        .build()
+
+    @Volatile private var ws: WebSocket? = null
+    @Volatile private var stopped = false
+    private var retryCount = 0
+
+    fun start() {
+        stopped = false
+        connect()
+    }
+
+    fun stop() {
+        stopped = true
+        ws?.close(1000, "user hangup")
+        ws = null
+    }
+
+    private fun connect() {
+        val req = Request.Builder()
+            .url("$baseUrl/ws/call?token=${tokenProvider()}")
+            .build()
+        ws = client.newWebSocket(req, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                retryCount = 0
+                webSocket.send("""{"type":"start","character_id":"eva"}""")
+                Log.i(TAG, "connected")
+            }
+
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                listener.onAudio(bytes.toByteArray())
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                val j = JSONObject(text)
+                when (j.optString("type")) {
+                    "ready" -> listener.onReady()
+                    "interrupt" -> listener.onInterrupt()
+                    "emotion" -> listener.onEmotion(j.optString("emotion"))
+                    "state" -> listener.onState(j.optString("state"))
+                    "transcript" -> listener.onTranscript(
+                        j.optString("role"), j.optString("text"), j.optBoolean("final"))
+                }
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                Log.w(TAG, "ws failure: ${t.message}")
+                scheduleReconnect()
+            }
+
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                // 4401=鉴权失败（不重连，去刷新 token/重新登录）；4429=已有通话
+                if (code == 4401 || code == 4429) {
+                    listener.onClosed(permanent = true)
+                } else if (!stopped) {
+                    scheduleReconnect()
+                }
+            }
+        })
+    }
+
+    private fun scheduleReconnect() {
+        if (stopped) return
+        val delayMs = min(30_000L, (1000L * 2.0.pow(retryCount)).toLong())
+        retryCount++
+        Log.i(TAG, "reconnect in ${delayMs}ms (attempt $retryCount)")
+        Thread {
+            Thread.sleep(delayMs)
+            if (!stopped) connect()
+        }.start()
+    }
+
+    /** 上行一帧麦克风 PCM（16kHz/16bit/单声道）。由 AudioEngine 的录音线程调用。 */
+    fun sendAudio(pcm: ByteArray) {
+        ws?.send(pcm.toByteString())
+    }
+
+    fun sendInterrupt() {
+        ws?.send("""{"type":"interrupt"}""")
+    }
+
+    companion object { private const val TAG = "VoiceRelay" }
+}
