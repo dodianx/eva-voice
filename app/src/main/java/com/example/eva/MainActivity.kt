@@ -55,7 +55,12 @@ class MainActivity : Activity() {
 
         urlInput = EditText(this).apply { hint = "后端地址，如 ws://192.168.1.10:8000" }
         userInput = EditText(this).apply { hint = "用户ID"; setText("u1") }
-        statusView = TextView(this).apply { text = "未通话" }
+        statusView = TextView(this).apply {
+            val ver = try {
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+            } catch (e: Exception) { "?" }
+            text = "Eva v$ver · 未通话"
+        }
         val callBtn = Button(this).apply { text = "开始通话" }
         callBtn.setOnClickListener {
             if (inCall) {
