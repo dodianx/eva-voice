@@ -201,6 +201,7 @@ class CascadeSession:
             # 表情随回复内容变，而不是整轮都定格 neutral。
             self._emotion_sent = False
             buf = ""
+            held = ""
             try:
                 async for delta in self.llm.stream(messages):
                     full += delta
@@ -209,7 +210,10 @@ class CascadeSession:
                         seg, buf = self._cut(buf, final=False)
                         if not seg:
                             break
-                        await queue.put(seg)
+                        held += seg
+                        if len(held) >= 4:
+                            await queue.put(held)
+                            held = ""
             except Exception:
                 if not full:
                     # 流式不可用且一个字都没出：回退非流式整段生成
@@ -219,8 +223,9 @@ class CascadeSession:
                 else:
                     raise
             seg, _ = self._cut(buf, final=True)
-            if seg:
-                await queue.put(seg)
+            held += seg
+            if held:
+                await queue.put(held)
             await queue.put(None)
             await worker
         except asyncio.CancelledError:
@@ -255,32 +260,72 @@ class CascadeSession:
             return buf[:m.end()], buf[m.end():]
         if final:
             return buf, ""
-        if len(buf) >= 14:
+        if len(buf) >= 30:
             idx = max(buf.rfind("，"), buf.rfind("、"), buf.rfind(","))
-            if idx >= 6:
+            if idx >= 12:
                 return buf[:idx + 1], buf[idx + 1:]
         return "", buf
 
     async def _speak_worker(self, queue: asyncio.Queue) -> None:
-        while True:
-            seg = await queue.get()
-            if seg is None:
-                return
-            await self._speak(seg)
+        """预取流水线：最多 2 段同时合成、按原顺序播放。
 
-    async def _speak(self, sentence: str) -> None:
+        旧版逐段串行（合成完一段才开始下一段），段与段之间要干等
+        下一段的合成往返，听感上一卡一卡。预取后下一段在当前段
+        播放时就已在合成，段间基本无缝。
+        """
+        tasks: dict[int, asyncio.Task] = {}
+        seq_in = 0
+        seq_out = 0
+        exhausted = False
+        try:
+            while True:
+                while not exhausted and len(tasks) < 2:
+                    try:
+                        seg = queue.get_nowait()
+                    except asyncio.QueueEmpty:
+                        break
+                    if seg is None:
+                        exhausted = True
+                        break
+                    tasks[seq_in] = asyncio.create_task(self._synth(seg))
+                    seq_in += 1
+                if seq_out in tasks:
+                    item = await tasks.pop(seq_out)
+                    seq_out += 1
+                    await self._play(item)
+                    continue
+                if exhausted and not tasks:
+                    return
+                seg = await queue.get()
+                if seg is None:
+                    exhausted = True
+                else:
+                    tasks[seq_in] = asyncio.create_task(self._synth(seg))
+                    seq_in += 1
+        finally:
+            for t in tasks.values():
+                t.cancel()
+
+    async def _synth(self, sentence: str):
+        """合成一段，返回 (文本, PCM)；空段返回 None。"""
         text = _clean(sentence)
         if not text:
+            return None
+        pcm = await self.tts.synthesize(text, self.character.tts_voice)
+        return text, pcm
+
+    async def _play(self, item) -> None:
+        if item is None:
             return
+        text, pcm = item
         if not self._emotion_sent:
-            # 每轮只发一次、按首句推断，在第一段音频发出之前送达手机，
-            # 这样 3D 表情能跟上开口，而不是一直 neutral。
+            # 级联没有 set_emotion 工具调用：按本轮首段内容推断一次情绪，
+            # 赶在首段音频之前发（结论见文件头注释），整轮只发这一次。
             await self.phone.send_json({"type": "emotion",
                                         "emotion": _infer_emotion(text)})
             self._emotion_sent = True
         await self.phone.send_json({"type": "transcript", "role": "assistant",
                                     "text": text, "final": False})
-        pcm = await self.tts.synthesize(text, self.character.tts_voice)
         self._phase = "speaking"
         await self._state_to("speaking")
         for i in range(0, len(pcm), CHUNK):
