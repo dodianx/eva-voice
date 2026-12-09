@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -43,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var chatScroll: ScrollView
     private lateinit var msgInput: EditText
     private lateinit var callBtn: Button
+    private lateinit var hangBtn: Button
     private var inCall = false
     private var micOn = true
 
@@ -132,16 +134,22 @@ class MainActivity : Activity() {
             }
         }
         callBtn.setOnClickListener {
-            if (inCall) {
-                stopService(Intent(this, VoiceService::class.java))
-                inCall = false
-                callBtn.text = "开始通话"
-                callBtn.background = roundBg("#07C160")
-                statusView.text = "已挂断"
-            } else {
-                ensurePermissions { fetchTokenAndStart() }
-            }
+            if (inCall) endCall() else ensurePermissions { fetchTokenAndStart() }
         }
+
+        // ---------- 挂断键（通话中悬浮在屏幕右侧中部，避免底部大按钮误触） ----------
+        hangBtn = Button(this).apply {
+            text = "挂断"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#FA5151"))
+            }
+            elevation = 14f
+            visibility = View.GONE
+        }
+        hangBtn.setOnClickListener { endCall() }
 
         // ---------- 回调 ----------
         VoiceService.transcriptListener = { role, text, final ->
@@ -173,7 +181,14 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(inputRow)
         root.addView(callBtn)
-        setContentView(root)
+        // 挂断键悬浮在屏幕右侧中部，盖在聊天区之上
+        val frame = FrameLayout(this)
+        frame.addView(root)
+        frame.addView(hangBtn, FrameLayout.LayoutParams(170, 170).apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            rightMargin = 10
+        })
+        setContentView(frame)
     }
 
     override fun onCreateOptionsMenu(menu: android.view.Menu): Boolean {
@@ -336,6 +351,16 @@ class MainActivity : Activity() {
         pendingAction = null
     }
 
+    private fun endCall() {
+        stopService(Intent(this, VoiceService::class.java))
+        inCall = false
+        hangBtn.visibility = View.GONE
+        callBtn.visibility = View.VISIBLE
+        callBtn.text = "开始通话"
+        callBtn.background = roundBg("#07C160")
+        statusView.text = "已挂断"
+    }
+
     private fun fetchTokenAndStart() {
         val prefs = getSharedPreferences("eva_prefs", MODE_PRIVATE)
         val base = (prefs.getString("base_url", "ws://127.0.0.1:8000") ?: "")
@@ -372,8 +397,8 @@ class MainActivity : Activity() {
                     else startService(intent)
                     inCall = true
                     micOn = true
-                    callBtn.text = "挂断"
-                    callBtn.background = roundBg("#FA5151")
+                    callBtn.visibility = View.GONE
+                    hangBtn.visibility = View.VISIBLE
                     statusView.text = "通话中 · 麦克风开"
                 }
             }
