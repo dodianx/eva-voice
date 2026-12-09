@@ -1,0 +1,9 @@
+services:
+  voice:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - ./data:/srv/data   # 记忆数据库持久化
+    restart: unless-stopped
