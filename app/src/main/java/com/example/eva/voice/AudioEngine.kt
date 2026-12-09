@@ -1,1 +1,107 @@
-cGFja2FnZSBjb20uZXhhbXBsZS5ldmEudm9pY2UKCmltcG9ydCBhbmRyb2lkLmFubm90YXRpb24uU3VwcHJlc3NMaW50CmltcG9ydCBhbmRyb2lkLm1lZGlhLioKaW1wb3J0IGFuZHJvaWQubWVkaWEuYXVkaW9meC5BY291c3RpY0VjaG9DYW5jZWxlcgppbXBvcnQgYW5kcm9pZC5tZWRpYS5hdWRpb2Z4Lk5vaXNlU3VwcHJlc3NvcgppbXBvcnQgYW5kcm9pZC51dGlsLkxvZwppbXBvcnQgamF2YS51dGlsLmNvbmN1cnJlbnQuQ29uY3VycmVudExpbmtlZFF1ZXVlCmltcG9ydCBrb3RsaW4uY29uY3VycmVudC50aHJlYWQKCi8qKgogKiDpn7PpopHlvJXmk47vvJrpuqblhYvpo47ph4fpm4bvvIgxNmtIeiDkuIrooYzvvIkrIOivremfs+aSreaUvu+8iDI0a0h6IOS4i+ihjO+8ieOAggogKiAtIOmHh+mbhueUqCBWT0lDRV9DT01NVU5JQ0FUSU9OIOmfs+a6kOW5tuW8gOezu+e7nyBBRUMv6ZmN5Zmq77yM5aSW5pS+5pe25Lmf6IO95pS26Z+z5LiN5ZW45Y+rCiAqIC0g5pKt5pS+55So54us56uL57q/56iL5LuO6Zif5YiX5Y+WIFBDTSDlhpkgQXVkaW9UcmFja++8m+aUtuWIsCBpbnRlcnJ1cHQg56uL5Yi75riF6Zif5YiX5YGc5pKtCiAqLwpjbGFzcyBBdWRpb0VuZ2luZSgKICAgIHByaXZhdGUgdmFsIG9uTWljRnJhbWU6IChCeXRlQXJyYXkpIC0+IFVuaXQsCikgewogICAgY29tcGFuaW9uIG9iamVjdCB7CiAgICAgICAgcHJpdmF0ZSBjb25zdCB2YWwgVEFHID0gIkF1ZGlvRW5naW5lIgogICAgICAgIGNvbnN0IHZhbCBVUF9SQVRFID0gMTYwMDAKICAgICAgICBjb25zdCB2YWwgRE9XTl9SQVRFID0gMjQwMDAKICAgICAgICBwcml2YXRlIGNvbnN0IHZhbCBGUkFNRV9NUyA9IDQwCiAgICB9CgogICAgcHJpdmF0ZSB2YXIgcmVjb3JkZXI6IEF1ZGlvUmVjb3JkPyA9IG51bGwKICAgIHByaXZhdGUgdmFyIHBsYXllcjogQXVkaW9UcmFjaz8gPSBudWxsCiAgICBAVm9sYXRpbGUgcHJpdmF0ZSB2YXIgcnVubmluZyA9IGZhbHNlCiAgICBwcml2YXRlIHZhbCBwbGF5UXVldWUgPSBDb25jdXJyZW50TGlua2VkUXVldWU8Qnl0ZUFycmF5PigpCgogICAgQFN1cHByZXNzTGludCgiTWlzc2luZ1Blcm1pc3Npb24iKSAvLyDosIPnlKjmlrnotJ/otKPnlLPor7cgUkVDT1JEX0FVRElPCiAgICBmdW4gc3RhcnQoKSB7CiAgICAgICAgaWYgKHJ1bm5pbmcpIHJldHVybgogICAgICAgIHJ1bm5pbmcgPSB0cnVlCgogICAgICAgIC8vIC0tLS0tLS0tLS0g5LiK6KGM77ya6bqm5YWL6aOOIC0tLS0tLS0tLS0KICAgICAgICB2YWwgcmVjQnVmID0gQXVkaW9SZWNvcmQuZ2V0TWluQnVmZmVyU2l6ZSgKICAgICAgICAgICAgVVBfUkFURSwgQXVkaW9Gb3JtYXQuQ0hBTk5FTF9JTl9NT05PLCBBdWRpb0Zvcm1hdC5FTkNPRElOR19QQ01fMTZCSVQpCiAgICAgICAgdmFsIHJlYyA9IEF1ZGlvUmVjb3JkKAogICAgICAgICAgICBNZWRpYVJlY29yZGVyLkF1ZGlvU291cmNlLlZPSUNFX0NPTU1VTklDQVRJT04sCiAgICAgICAgICAgIFVQX1JBVEUsIEF1ZGlvRm9ybWF0LkNIQU5ORUxfSU5fTU9OTywgQXVkaW9Gb3JtYXQuRU5DT0RJTkdfUENNXzE2QklULAogICAgICAgICAgICBtYXhPZihyZWNCdWYsIFVQX1JBVEUgKiAyIC8gNSkpCiAgICAgICAgaWYgKEFjb3VzdGljRWNob0NhbmNlbGVyLmlzQXZhaWxhYmxlKCkpIHsKICAgICAgICAgICAgQWNvdXN0aWNFY2hvQ2FuY2VsZXIuY3JlYXRlKHJlYy5hdWRpb1Nlc3Npb25JZCk/LmVuYWJsZWQgPSB0cnVlCiAgICAgICAgfQogICAgICAgIGlmIChOb2lzZVN1cHByZXNzb3IuaXNBdmFpbGFibGUoKSkgewogICAgICAgICAgICBOb2lzZVN1cHByZXNzb3IuY3JlYXRlKHJlYy5hdWRpb1Nlc3Npb25JZCk/LmVuYWJsZWQgPSB0cnVlCiAgICAgICAgfQogICAgICAgIHJlY29yZGVyID0gcmVjCiAgICAgICAgcmVjLnN0YXJ0UmVjb3JkaW5nKCkKICAgICAgICB0aHJlYWQobmFtZSA9ICJldmEtbWljIikgewogICAgICAgICAgICB2YWwgZnJhbWUgPSBCeXRlQXJyYXkoVVBfUkFURSAqIDIgKiBGUkFNRV9NUyAvIDEwMDApCiAgICAgICAgICAgIHdoaWxlIChydW5uaW5nKSB7CiAgICAgICAgICAgICAgICB2YWwgbiA9IHJlYy5yZWFkKGZyYW1lLCAwLCBmcmFtZS5zaXplKQogICAgICAgICAgICAgICAgaWYgKG4gPiAwKSBvbk1pY0ZyYW1lKGZyYW1lLmNvcHlPZihuKSkgIC8vIOaMgee7reWPkemAge+8jOWQq+mdmemfs+W4p++8iOWQjuerryBWQUQg6ZyA6KaB77yJCiAgICAgICAgICAgIH0KICAgICAgICB9CgogICAgICAgIC8vIC0tLS0tLS0tLS0g5LiL6KGM77ya5pKt5pS+IC0tLS0tLS0tLS0KICAgICAgICB2YWwgcGxheUJ1ZiA9IEF1ZGlvVHJhY2suZ2V0TWluQnVmZmVyU2l6ZSgKICAgICAgICAgICAgRE9XTl9SQVRFLCBBdWRpb0Zvcm1hdC5DSEFOTkVMX09VVF9NT05PLCBBdWRpb0Zvcm1hdC5FTkNPRElOR19QQ01fMTZCSVQpCiAgICAgICAgdmFsIHRyYWNrID0gQXVkaW9UcmFjay5CdWlsZGVyKCkKICAgICAgICAgICAgLnNldEF1ZGlvQXR0cmlidXRlcygKICAgICAgICAgICAgICAgIEF1ZGlvQXR0cmlidXRlcy5CdWlsZGVyKCkKICAgICAgICAgICAgICAgICAgICAuc2V0VXNhZ2UoQXVkaW9BdHRyaWJ1dGVzLlVTQUdFX1ZPSUNFX0NPTU1VTklDQVRJT04pCiAgICAgICAgICAgICAgICAgICAgLnNldENvbnRlbnRUeXBlKEF1ZGlvQXR0cmlidXRlcy5DT05URU5UX1RZUEVfU1BFRUNIKQogICAgICAgICAgICAgICAgICAgIC5idWlsZCgpKQogICAgICAgICAgICAuc2V0QXVkaW9Gb3JtYXQoCiAgICAgICAgICAgICAgICBBdWRpb0Zvcm1hdC5CdWlsZGVyKCkKICAgICAgICAgICAgICAgICAgICAuc2V0U2FtcGxlUmF0ZShET1dOX1JBVEUpCiAgICAgICAgICAgICAgICAgICAgLnNldENoYW5uZWxNYXNrKEF1ZGlvRm9ybWF0LkNIQU5ORUxfT1VUX01PTk8pCiAgICAgICAgICAgICAgICAgICAgLnNldEVuY29kaW5nKEF1ZGlvRm9ybWF0LkVOQ09ESU5HX1BDTV8xNkJJVCkKICAgICAgICAgICAgICAgICAgICAuYnVpbGQoKSkKICAgICAgICAgICAgLnNldEJ1ZmZlclNpemVJbkJ5dGVzKG1heE9mKHBsYXlCdWYsIERPV05fUkFURSAqIDIgLyAyKSkKICAgICAgICAgICAgLnNldFRyYW5zZmVyTW9kZShBdWRpb1RyYWNrLk1PREVfU1RSRUFNKQogICAgICAgICAgICAuYnVpbGQoKQogICAgICAgIHBsYXllciA9IHRyYWNrCiAgICAgICAgdHJhY2sucGxheSgpCiAgICAgICAgdGhyZWFkKG5hbWUgPSAiZXZhLXBsYXkiKSB7CiAgICAgICAgICAgIHdoaWxlIChydW5uaW5nKSB7CiAgICAgICAgICAgICAgICB2YWwgY2h1bmsgPSBwbGF5UXVldWUucG9sbCgpCiAgICAgICAgICAgICAgICBpZiAoY2h1bmsgIT0gbnVsbCkgdHJhY2sud3JpdGUoY2h1bmssIDAsIGNodW5rLnNpemUpCiAgICAgICAgICAgICAgICBlbHNlIFRocmVhZC5zbGVlcCgxMCkKICAgICAgICAgICAgfQogICAgICAgIH0KICAgICAgICBMb2cuaShUQUcsICJzdGFydGVkIikKICAgIH0KCiAgICAvKiog5ZCO56uv5LiL6KGM55qE6K+t6Z+z5bin77yIMjRrSHogUENN77yJICovCiAgICBmdW4gZW5xdWV1ZVBsYXliYWNrKHBjbTI0azogQnl0ZUFycmF5KSB7CiAgICAgICAgcGxheVF1ZXVlLmFkZChwY20yNGspCiAgICB9CgogICAgLyoqIOeUqOaIt+W8gOWPo+aJk+aWre+8mueri+WIu+S4ouW8g+acquaSreWujOeahOivremfsyAqLwogICAgZnVuIGludGVycnVwdFBsYXliYWNrKCkgewogICAgICAgIHBsYXlRdWV1ZS5jbGVhcigpCiAgICAgICAgcGxheWVyPy5mbHVzaCgpCiAgICB9CgogICAgZnVuIHN0b3AoKSB7CiAgICAgICAgcnVubmluZyA9IGZhbHNlCiAgICAgICAgdHJ5IHsgcmVjb3JkZXI/LnN0b3AoKTsgcmVjb3JkZXI/LnJlbGVhc2UoKSB9IGNhdGNoIChfOiBFeGNlcHRpb24pIHt9CiAgICAgICAgdHJ5IHsgcGxheWVyPy5zdG9wKCk7IHBsYXllcj8ucmVsZWFzZSgpIH0gY2F0Y2ggKF86IEV4Y2VwdGlvbikge30KICAgICAgICByZWNvcmRlciA9IG51bGw7IHBsYXllciA9IG51bGwKICAgICAgICBwbGF5UXVldWUuY2xlYXIoKQogICAgfQp9Cg==
+package com.example.eva.voice
+
+import android.annotation.SuppressLint
+import android.media.*
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
+import android.util.Log
+import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.thread
+
+/**
+ * 音频引擎：麦克风采集（16kHz 上行）+ 语音播放（24kHz 下行）。
+ * - 采集用 VOICE_COMMUNICATION 音源并开系统 AEC/降噪，外放时也能收音不啸叫
+ * - 播放用独立线程从队列取 PCM 写 AudioTrack；收到 interrupt 立刻清队列停播
+ */
+class AudioEngine(
+    private val onMicFrame: (ByteArray) -> Unit,
+) {
+    companion object {
+        private const val TAG = "AudioEngine"
+        const val UP_RATE = 16000
+        const val DOWN_RATE = 24000
+        private const val FRAME_MS = 40
+    }
+
+    private var recorder: AudioRecord? = null
+    private var player: AudioTrack? = null
+    @Volatile private var running = false
+    private val playQueue = ConcurrentLinkedQueue<ByteArray>()
+
+    @SuppressLint("MissingPermission") // 调用方负责申请 RECORD_AUDIO
+    fun start() {
+        if (running) return
+        running = true
+
+        // ---------- 上行：麦克风 ----------
+        val recBuf = AudioRecord.getMinBufferSize(
+            UP_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = AudioRecord(
+            MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+            UP_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
+            maxOf(recBuf, UP_RATE * 2 / 5))
+        if (AcousticEchoCanceler.isAvailable()) {
+            AcousticEchoCanceler.create(rec.audioSessionId)?.enabled = true
+        }
+        if (NoiseSuppressor.isAvailable()) {
+            NoiseSuppressor.create(rec.audioSessionId)?.enabled = true
+        }
+        recorder = rec
+        rec.startRecording()
+        thread(name = "eva-mic") {
+            val frame = ByteArray(UP_RATE * 2 * FRAME_MS / 1000)
+            while (running) {
+                val n = rec.read(frame, 0, frame.size)
+                if (n > 0) onMicFrame(frame.copyOf(n))  // 持续发送，含静音帧（后端 VAD 需要）
+            }
+        }
+
+        // ---------- 下行：播放 ----------
+        val playBuf = AudioTrack.getMinBufferSize(
+            DOWN_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build())
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(DOWN_RATE)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .build())
+            .setBufferSizeInBytes(maxOf(playBuf, DOWN_RATE * 2 / 2))
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+        player = track
+        track.play()
+        thread(name = "eva-play") {
+            while (running) {
+                val chunk = playQueue.poll()
+                if (chunk != null) track.write(chunk, 0, chunk.size)
+                else Thread.sleep(10)
+            }
+        }
+        Log.i(TAG, "started")
+    }
+
+    /** 后端下行的语音帧（24kHz PCM） */
+    fun enqueuePlayback(pcm24k: ByteArray) {
+        playQueue.add(pcm24k)
+    }
+
+    /** 用户开口打断：立刻丢弃未播完的语音 */
+    fun interruptPlayback() {
+        playQueue.clear()
+        player?.flush()
+    }
+
+    fun stop() {
+        running = false
+        try { recorder?.stop(); recorder?.release() } catch (_: Exception) {}
+        try { player?.stop(); player?.release() } catch (_: Exception) {}
+        recorder = null; player = null
+        playQueue.clear()
+    }
+}
