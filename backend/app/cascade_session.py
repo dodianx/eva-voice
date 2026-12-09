@@ -26,6 +26,9 @@ log = logging.getLogger("cascade")
 
 _SENTENCE_END = re.compile(r"[。！？!?；;\n]")
 _NOISE = re.compile(r"[*#`>_\[\]()（）「」『』]")
+# 表情符号合成端不认（实测带 emoji 的句子 TTS 直接 400）：只在送合成前
+# 剥掉，不影响手机上显示的文字稿。
+_TTS_NOISE = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]")
 CHUNK = 24000  # 下行每包 0.5 秒（24kHz/16bit）
 
 # 级联模式没有 GLM-Realtime 的 set_emotion 工具调用：文本模型只出文字，
@@ -64,6 +67,9 @@ class CascadeSession:
         self.tts = CosyVoiceTts(settings.dashscope_api_key, settings.tts_model,
                                 settings.tts_rate)
         self.history: list[dict] = []
+        self.long_term: str = ""  # 长期记忆摘要（run 时从 DB 读，总结后刷新）
+        self._summarizing = False
+        self._summary_task: asyncio.Task | None = None
         self._state = ""
         self._reply_task: asyncio.Task | None = None
         # 回复阶段：idle -> thinking（LLM 生成中）-> speaking（正在播 TTS）
@@ -73,6 +79,8 @@ class CascadeSession:
         self._phase = "idle"
         self._last_user_text = ""
         self._emotion_sent = False  # 本轮是否已向手机发过 emotion（级联无 set_emotion，见 _speak）
+        self._seg_ok = 0    # 本轮成功合成的段数（_reply 每轮重置）
+        self._seg_fail = 0  # 本轮合成失败被跳过的段数
 
     async def _state_to(self, state: str) -> None:
         if state != self._state:
@@ -85,6 +93,7 @@ class CascadeSession:
         if self.user_id == "anonymous":
             self.user_id = start.get("user_id", "anonymous")
         self.history = await memory_store.load_history(self.user_id, limit=10)
+        self.long_term, _ = await memory_store.load_long_term(self.user_id)
 
         self.asr = ParaformerAsr(self.cfg.dashscope_api_key)
         await self.asr.connect()
@@ -107,7 +116,13 @@ class CascadeSession:
                 t.cancel()
             if self._reply_task is not None:
                 self._reply_task.cancel()
-            await self.asr.close()
+            # ASR 的关闭握手可能卡住（代理/网络异常时）：限时 5 秒，
+            # 否则主流程迟迟不退出、单用户通话名额不释放，挂断后立刻
+            # 重拨会被当成"已在通话中"拒绝（2026-12-10 沙箱实测）。
+            try:
+                await asyncio.wait_for(self.asr.close(), timeout=5)
+            except Exception:
+                pass
 
     async def _wait_start(self) -> dict:
         msg = await self.phone.receive_text()
@@ -178,9 +193,54 @@ class CascadeSession:
         await self._state_to("listening")
 
     def _system_prompt(self) -> str:
-        return (self.character.persona +
-                "你的回复会被语音合成朗读出来，务必口语化、简短自然，"
-                "不要用任何符号、列表或 Markdown。")
+        prompt = (self.character.persona +
+                  "你的回复会被语音合成朗读出来，务必口语化、简短自然，"
+                  "不要用任何符号、列表或 Markdown。")
+        if self.long_term:
+            prompt += ("\n以下是你对这位用户的长期记忆，自然地用上它们，"
+                       "不要生硬地复述或说你查了记忆：\n" + self.long_term)
+        return prompt
+
+    async def _maybe_summarize(self) -> None:
+        """把较旧的对话压缩进长期记忆（后台执行，不阻塞回复）。
+
+        未总结轮次扣掉最近 keep_recent 轮（那部分以原文留在短期上下文）
+        后攒够 memory_summary_every 轮才触发：旧摘要 + 这批对话交给
+        GLM-4-Flash 合并成新摘要，冲突以新对话为准。失败只记日志，
+        下一轮回复后会再试，不影响通话。
+        """
+        if self._summarizing:
+            return
+        self._summarizing = True
+        try:
+            summary, upto_id = await memory_store.load_long_term(self.user_id)
+            rows = await memory_store.unsummarized_turns(
+                self.user_id, upto_id, self.cfg.memory_keep_recent)
+            if len(rows) < self.cfg.memory_summary_every:
+                return
+            convo = "\n".join(f"{role}: {text}" for _, role, text in rows)
+            new_summary = await self.llm.complete([
+                {"role": "system", "content": "你是一个记忆整理助手。"},
+                {"role": "user", "content":
+                 "请把【已有记忆】和【新的对话片段】合并成一份更新后的长期记忆。\n"
+                 "要求：只保留长期有用的信息：用户的基本信息（名字、所在地等）、"
+                 "喜好、宠物、重要的人和事、计划与约定、近况变化；丢弃寒暄和"
+                 "一次性问答；新旧冲突时以新对话为准；用简洁的中文条目列出，"
+                 "每条一行，总字数不超过 600 字；只输出记忆正文，不要解释。\n\n"
+                 f"【已有记忆】\n{summary or '（暂无）'}\n\n"
+                 f"【新的对话片段】\n{convo}"},
+            ])
+            new_summary = (new_summary or "").strip()[:2000]
+            if not new_summary:
+                return
+            await memory_store.save_long_term(self.user_id, new_summary, rows[-1][0])
+            self.long_term = new_summary
+            log.info("long-term memory updated for %s (upto turn %s, %s chars)",
+                     self.user_id, rows[-1][0], len(new_summary))
+        except Exception:
+            log.exception("long-term summary failed")
+        finally:
+            self._summarizing = False
 
     async def _reply(self, user_text: str) -> None:
         """流式管线：LLM 边生成边切句，TTS 工人边合成边播。
@@ -200,6 +260,8 @@ class CascadeSession:
             # 不再像以前那样每轮先发 neutral：_speak 会按首句推断情绪再发，
             # 表情随回复内容变，而不是整轮都定格 neutral。
             self._emotion_sent = False
+            self._seg_ok = 0
+            self._seg_fail = 0
             buf = ""
             held = ""
             try:
@@ -228,6 +290,9 @@ class CascadeSession:
                 await queue.put(held)
             await queue.put(None)
             await worker
+            if self._seg_fail and not self._seg_ok:
+                # 每段合成都失败了：明确告诉手机，别让用户干等无声
+                await self.phone.send_json({"type": "error", "message": "回复生成失败"})
         except asyncio.CancelledError:
             log.info("reply interrupted")
             worker.cancel()
@@ -248,6 +313,8 @@ class CascadeSession:
                              {"role": "assistant", "content": text}]
             self.history = self.history[-10:]
             await memory_store.save_turn(self.user_id, "assistant", text)
+            # 长期记忆总结放后台跑，不拖慢下一轮对话
+            self._summary_task = asyncio.create_task(self._maybe_summarize())
 
     @staticmethod
     def _cut(buf: str, final: bool) -> tuple[str, str]:
@@ -307,16 +374,27 @@ class CascadeSession:
                 t.cancel()
 
     async def _synth(self, sentence: str):
-        """合成一段，返回 (文本, PCM)；空段返回 None。"""
+        """合成一段，返回 (文本, PCM)；空段/合成失败返回 None。
+
+        单段失败只跳过这一句，别整轮报废（实测一段文本触发 TTS 400
+        时旧版会把整条回复都杀掉）：计数留给 _reply 判断是否全军覆没。
+        """
         text = _clean(sentence)
         if not text:
             return None
-        pcm = await self.tts.synthesize(text, self.character.tts_voice)
+        try:
+            pcm = await self.tts.synthesize(_TTS_NOISE.sub("", text).strip(),
+                                            self.character.tts_voice)
+        except Exception:
+            self._seg_fail += 1
+            log.warning("TTS segment failed, skipped: %s", text[:40])
+            return None
         return text, pcm
 
     async def _play(self, item) -> None:
         if item is None:
             return
+        self._seg_ok += 1
         text, pcm = item
         if not self._emotion_sent:
             # 级联没有 set_emotion 工具调用：按本轮首段内容推断一次情绪，
