@@ -7,6 +7,9 @@ import android.app.Service
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 
 /**
  * 通话前台服务：承载一通完整的语音通话，保证切后台/锁屏不中断。
@@ -21,6 +24,10 @@ class VoiceService : Service() {
     private var engine: AudioEngine? = null
     private var client: VoiceRelayClient? = null
 
+    // 当前这段回复的录音缓冲（PCM 24kHz）与文字稿，供 UI 生成语音条
+    private val replyAudio = ByteArrayOutputStream()
+    private val replyText = StringBuilder()
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -32,14 +39,27 @@ class VoiceService : Service() {
         engine = eng
         client = VoiceRelayClient(baseUrl, { token }, object : VoiceRelayClient.Listener {
             override fun onReady() { eng.start() }
-            override fun onAudio(pcm24k: ByteArray) { eng.enqueuePlayback(pcm24k) }
-            override fun onInterrupt() { eng.interruptPlayback() }
-            override fun onEmotion(emotion: String) { /* TODO: 转发给 UI/数字人形象层 */ }
-            override fun onState(state: String) { /* TODO: 更新 UI 状态（listening/thinking/speaking） */ }
+            override fun onAudio(pcm24k: ByteArray) {
+                eng.enqueuePlayback(pcm24k)
+                synchronized(replyAudio) { replyAudio.write(pcm24k) }
+            }
+            override fun onInterrupt() {
+                eng.interruptPlayback()
+                finalizeReply()
+            }
+            override fun onEmotion(emotion: String) { /* 形象层未做，忽略 */ }
+            override fun onState(state: String) {
+                // 回复结束（回到 listening）或新回复开始（thinking）时结算语音条
+                if (state == "listening" || state == "thinking") finalizeReply()
+            }
             override fun onTranscript(role: String, text: String, final: Boolean) {
+                if (role == "assistant") synchronized(replyText) { replyText.append(text) }
                 transcriptListener?.invoke(role, text, final)
             }
-            override fun onClosed(permanent: Boolean) { if (permanent) stopSelf() }
+            override fun onClosed(permanent: Boolean) {
+                finalizeReply()
+                if (permanent) stopSelf()
+            }
         }).also { it.start() }
         activeClient = client
         return START_NOT_STICKY
@@ -50,6 +70,42 @@ class VoiceService : Service() {
         client?.stop()
         engine?.stop()
         super.onDestroy()
+    }
+
+    /** 把缓冲中的一段回复写成 WAV 并通知 UI 生成语音条；缓冲为空则只清空。 */
+    private fun finalizeReply() {
+        val pcm: ByteArray
+        val text: String
+        synchronized(replyAudio) { pcm = replyAudio.toByteArray(); replyAudio.reset() }
+        synchronized(replyText) { text = replyText.toString(); replyText.setLength(0) }
+        if (pcm.size < 4800) return  // 不足 0.1 秒，不成条
+        try {
+            val f = File(cacheDir, "eva_reply_${System.currentTimeMillis()}.wav")
+            FileOutputStream(f).use { it.write(wavBytes(pcm, 24000)) }
+            chatListener?.invoke(text, f.absolutePath, pcm.size / 48000.0)
+        } catch (e: Exception) {
+            // 写文件失败不影响通话本体
+        }
+    }
+
+    /** PCM16 单声道 -> 带 44 字节头的 WAV。 */
+    private fun wavBytes(pcm: ByteArray, sampleRate: Int): ByteArray {
+        val total = 44 + pcm.size
+        val out = ByteArray(total)
+        fun putStr(off: Int, v: String) { v.toByteArray(Charsets.US_ASCII).copyInto(out, off) }
+        fun putInt(off: Int, v: Int) {
+            out[off] = (v and 0xff).toByte(); out[off + 1] = ((v shr 8) and 0xff).toByte()
+            out[off + 2] = ((v shr 16) and 0xff).toByte(); out[off + 3] = ((v shr 24) and 0xff).toByte()
+        }
+        fun putShort(off: Int, v: Int) {
+            out[off] = (v and 0xff).toByte(); out[off + 1] = ((v shr 8) and 0xff).toByte()
+        }
+        putStr(0, "RIFF"); putInt(4, total - 8); putStr(8, "WAVE")
+        putStr(12, "fmt "); putInt(16, 16); putShort(20, 1); putShort(22, 1)
+        putInt(24, sampleRate); putInt(28, sampleRate * 2); putShort(32, 2); putShort(34, 16)
+        putStr(36, "data"); putInt(40, pcm.size)
+        pcm.copyInto(out, 44)
+        return out
     }
 
     private fun buildNotification(): Notification {
@@ -72,6 +128,9 @@ class VoiceService : Service() {
 
         /** 字幕回调：(role, text, final) -> UI 层上屏。 */
         @Volatile var transcriptListener: ((String, String, Boolean) -> Unit)? = null
+
+        /** 整段回复回调：(文字稿, WAV 文件路径, 时长秒) -> UI 层生成语音条。 */
+        @Volatile var chatListener: ((String, String, Double) -> Unit)? = null
 
         /** 打字发送一条消息；未在通话中返回 false。 */
         fun sendTextInput(text: String): Boolean {
