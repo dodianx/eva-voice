@@ -12,6 +12,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from datetime import datetime
 
 from starlette.websockets import WebSocket
@@ -54,6 +55,68 @@ def _infer_emotion(text: str) -> str:
     return "neutral"
 
 
+# 读他的情绪：级联 ASR 只给文字、没有语音情感标签，所以按他话里的
+# 关键词判断（与 _infer_emotion 同思路，词表换成"说话人自己的感受"）。
+# 结果只用来调 Eva 的回应方式和她自己的心情，误判代价低；判断不出
+# 就回落 neutral，不硬猜。疲惫优先于低落（"累得想哭"先按累处理）。
+_USER_EMOTION_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("tired", ("累", "好困", "困了", "没睡", "熬夜", "疲惫", "撑不住", "没精神")),
+    ("sad", ("难过", "伤心", "难受", "郁闷", "低落", "想哭", "委屈", "失眠", "心累")),
+    ("lonely", ("无聊", "没意思", "陪我", "想你了", "孤单", "没人陪")),
+    ("anxious", ("焦虑", "担心", "害怕", "紧张", "心慌", "压力大", "睡不着")),
+    ("angry", ("生气", "气死", "烦死", "讨厌", "火大", "无语", "封号", "被封")),
+    ("happy", ("开心", "哈哈", "太好了", "高兴", "爽", "太棒了", "赢了", "上分")),
+)
+
+_USER_MOOD_CN = {
+    "tired": "有点累、有点疲惫",
+    "sad": "情绪有点低落",
+    "lonely": "有点无聊、想找人说话",
+    "anxious": "有点焦虑、心里不踏实",
+    "angry": "有点上火",
+    "happy": "心情不错、挺开心的",
+}
+
+
+def _infer_user_emotion(text: str) -> str:
+    for emotion, keywords in _USER_EMOTION_KEYWORDS:
+        if any(k in text for k in keywords):
+            return emotion
+    return "neutral"
+
+
+def _humanize_gap(seconds: float) -> str:
+    """把距上次聊天的间隔说成人话；不到 1 小时返回空（刚聊完不提）。"""
+    if seconds < 3600:
+        return ""
+    hours = seconds / 3600
+    if hours < 2:
+        return "一个多小时"
+    if hours < 24:
+        return f"{round(hours)}个小时"
+    days = hours / 24
+    if days < 2:
+        return "一天多"
+    if days < 30:
+        return f"{round(days)}天"
+    return "一个多月"
+
+
+def _base_mood(hour: int) -> tuple[str, str]:
+    """按时段给 Eva 一个基础心情（她自己的情绪底色）。"""
+    if hour >= 23 or hour < 5:
+        return ("sleepy", "现在是深夜，你有点困了，声音软软的，也有点心疼他还没睡")
+    if hour < 7:
+        return ("sleepy", "现在是清晨，你还有点没睡醒，迷迷糊糊的")
+    if hour < 11:
+        return ("cheerful", "上午时段，你精神不错、挺元气的")
+    if 13 <= hour < 15:
+        return ("relaxed", "午后时光，你有点慵懒、放松")
+    if 18 <= hour < 23:
+        return ("warm", "晚上了，你心情温和，很适合陪他聊聊今天发生的事")
+    return ("calm", "你心情平稳、温和")
+
+
 def _clean(text: str) -> str:
     return _NOISE.sub("", text).strip()
 
@@ -69,6 +132,12 @@ class CascadeSession:
                                 settings.tts_rate)
         self.history: list[dict] = []
         self.long_term: str = ""  # 长期记忆摘要（run 时从 DB 读，总结后刷新）
+        # 时间距离感 + 情绪状态（run 开始时算好，本通话内只随对话更新心情）
+        self.gap_text: str = ""        # 距上次聊天的人话间隔，如 "3天"；太近为空
+        self.last_chat_text: str = ""  # 上次聊天时刻，如 "12月09日 23:40"
+        self.mood: str = "calm"        # Eva 自己的当前心情（键名）
+        self.mood_note: str = ""       # 心情的中文描述（进 system prompt）
+        self.user_mood: str = "neutral"  # 刚从他上一句话读到的情绪
         self._summarizing = False
         self._summary_task: asyncio.Task | None = None
         self._state = ""
@@ -95,6 +164,14 @@ class CascadeSession:
             self.user_id = start.get("user_id", "anonymous")
         self.history = await memory_store.load_history(self.user_id, limit=10)
         self.long_term, _ = await memory_store.load_long_term(self.user_id)
+        # 时间距离感：必须在问候落盘前算，否则刚存的开场白会被当成"上次"。
+        # 本通话内固定不变（通话中再算会把自己刚说的话算进去）。
+        last_ts = await memory_store.last_turn_time(self.user_id)
+        gap = (time.time() - last_ts) if last_ts else None
+        if gap is not None:
+            self.gap_text = _humanize_gap(gap)
+            self.last_chat_text = f"{datetime.fromtimestamp(last_ts):%m月%d日 %H:%M}"
+        await self._init_mood(gap)
 
         self.asr = ParaformerAsr(self.cfg.dashscope_api_key)
         await self.asr.connect()
@@ -117,6 +194,12 @@ class CascadeSession:
                 if t.exception():
                     raise t.exception()
         finally:
+            # 把她现在的心情留下，下次开场时接着用（随时间自然变淡）
+            try:
+                await memory_store.save_mood(self.user_id, self.mood,
+                                             self.mood_note)
+            except Exception:
+                pass
             for t in tasks:
                 t.cancel()
             if self._reply_task is not None:
@@ -179,6 +262,10 @@ class CascadeSession:
         await self.phone.send_json({"type": "transcript", "role": "user",
                                     "text": text, "final": True})
         await memory_store.save_turn(self.user_id, "user", text)
+        # 读他的情绪，并让她的情绪被他带动（回复生成前完成，
+        # 这样 _system_prompt 里带的就是最新状态）
+        self.user_mood = _infer_user_emotion(text)
+        await self._update_mood_for_user()
         if (self._reply_task is not None and not self._reply_task.done()
                 and self._phase == "thinking" and self._last_user_text):
             # ASR 把一句话切成两段：合并后重新回答，别把前半句丢了
@@ -197,6 +284,44 @@ class CascadeSession:
         self._phase = "idle"
         await self._state_to("listening")
 
+    async def _init_mood(self, gap: float | None) -> None:
+        """Eva 自己的心情：时段底色 + 上次留下的余温 + 太久没见的想念。"""
+        mood, note = _base_mood(datetime.now().hour)
+        saved = await memory_store.load_mood(self.user_id)
+        if saved:
+            s_mood, s_note, s_ts = saved
+            # 上次的心情只在几小时内还有余温，隔太久就翻篇回到时段底色
+            if time.time() - s_ts < 6 * 3600 and s_mood not in ("", "calm"):
+                mood, note = s_mood, s_note
+        if gap is not None and gap >= 3 * 24 * 3600:
+            mood, note = ("missing",
+                          "好几天没见到他了，你有点想他，还有一点点小委屈，"
+                          "但接到他电话还是很开心")
+        elif gap is not None and gap >= 24 * 3600:
+            note += "；已经一天多没聊天了，你有点想他"
+        self.mood, self.mood_note = mood, note
+
+    async def _update_mood_for_user(self) -> None:
+        """他的情绪会感染她：他低落她担心，他开心她也跟着开心。"""
+        new = None
+        if self.user_mood in ("sad", "tired"):
+            new = ("worried", "他好像状态不太好，你有点担心他，想温柔地陪陪他")
+        elif self.user_mood == "angry":
+            new = ("worried", "他有点上火，你有点担心，先顺着他，别火上浇油")
+        elif self.user_mood == "anxious":
+            new = ("worried", "他有点焦虑，你想让他安心一点、陪他慢慢说")
+        elif self.user_mood == "lonely":
+            new = ("warm", "他好像有点无聊、想找人说话，你很乐意陪他，多陪他聊会儿")
+        elif self.user_mood == "happy":
+            new = ("happy", "被他的好心情感染了，你也开心起来，想陪他一起乐")
+        if new and new[0] != self.mood:
+            self.mood, self.mood_note = new
+            try:
+                await memory_store.save_mood(self.user_id, self.mood,
+                                             self.mood_note)
+            except Exception:
+                pass
+
     def _system_prompt(self) -> str:
         prompt = (self.character.persona +
                   "你的回复会被语音合成朗读出来，务必口语化、简短自然，"
@@ -204,6 +329,18 @@ class CascadeSession:
         now = datetime.now()
         prompt += (f"\n现在是{now:%H}点{now:%M}分，聊天时可以自然地结合时间"
                    "（比如夜深了提醒他早点休息、饭点聊聊吃的），但别每句都提。")
+        if self.gap_text:
+            prompt += (f"\n距离上次聊天已经过去了{self.gap_text}"
+                       f"（上次是{self.last_chat_text}），想提就自然地提一句"
+                       "（比如“好几天没找我了”），别生硬地报时间，也别每次都提。")
+        if self.mood_note:
+            prompt += (f"\n你现在的心情：{self.mood_note}。把心情自然带进语气和"
+                       "内容里（开心就轻快一点、困了就软一点、担心他就温柔一点），"
+                       "不要直接宣布“我现在的心情是……”，也不要演过头。")
+        if self.user_mood in _USER_MOOD_CN:
+            prompt += (f"\n他刚才的话听起来{_USER_MOOD_CN[self.user_mood]}。"
+                       "先接住他的情绪再往下聊：他累了、难过了，就先共情陪伴，"
+                       "别讲大道理、别急着岔开话题；他开心，就陪他一起乐。")
         if self.long_term:
             prompt += ("\n以下是你对这位用户的长期记忆，自然地用上它们，"
                        "不要生硬地复述或说你查了记忆：\n" + self.long_term)
