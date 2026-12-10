@@ -27,13 +27,43 @@ def _env(name: str, default: str) -> str:
     return os.getenv(name, default)
 
 
+# 级联模式的文本对话模型走 OpenAI 兼容接口，可切换供应商：
+# - 默认智谱 GLM-4-Flash（免费）：GLM_API_KEY + open.bigmodel.cn
+# - 2026-12-11 用户决定换 DeepSeek：.env 里填了 DEEPSEEK_API_KEY 就自动
+#   切到 api.deepseek.com / deepseek-chat（流式协议与智谱一致）。
+# LLM_BASE_URL / LLM_API_KEY / LLM_MODEL 三个变量可显式覆盖以上默认。
+def _llm_base_url() -> str:
+    if os.getenv("LLM_BASE_URL"):
+        return os.environ["LLM_BASE_URL"]
+    if os.getenv("DEEPSEEK_API_KEY"):
+        return "https://api.deepseek.com/chat/completions"
+    return "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+
+
+def _llm_api_key() -> str:
+    return (os.getenv("LLM_API_KEY") or os.getenv("DEEPSEEK_API_KEY")
+            or os.getenv("GLM_API_KEY", ""))
+
+
+def _llm_model() -> str:
+    if os.getenv("LLM_MODEL"):
+        return os.environ["LLM_MODEL"]
+    if os.getenv("DEEPSEEK_API_KEY"):
+        return "deepseek-chat"
+    return "glm-4-flash"
+
+
 @dataclass(frozen=True)
 class Settings:
     glm_api_key: str = field(default_factory=lambda: _env("GLM_API_KEY", ""))
     # 级联模式（ASR->文本模型->CosyVoice 克隆音色）用的百炼 Key 与开关
     dashscope_api_key: str = field(default_factory=lambda: _env("DASHSCOPE_API_KEY", ""))
     voice_pipeline: str = field(default_factory=lambda: _env("VOICE_PIPELINE", "realtime"))
-    llm_model: str = field(default_factory=lambda: _env("LLM_MODEL", "glm-4-flash"))
+    # 文本对话模型（级联模式）：供应商由 .env 决定，见上方 _llm_* 说明
+    deepseek_api_key: str = field(default_factory=lambda: _env("DEEPSEEK_API_KEY", ""))
+    llm_base_url: str = field(default_factory=_llm_base_url)
+    llm_api_key: str = field(default_factory=_llm_api_key)
+    llm_model: str = field(default_factory=_llm_model)
     tts_model: str = field(default_factory=lambda: _env("TTS_MODEL", "cosyvoice-v2"))
     # 合成语速 0.5~2.0：曾定 1.4，用户反馈倍速压得语调发平、听着机械；
     # 2026-12-10 逐档试听改到 1.15，真机又反馈讲话拖，最终定为 1.25
