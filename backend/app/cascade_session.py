@@ -64,7 +64,7 @@ class CascadeSession:
         self.user_id = auth_user_id or "anonymous"
         self.character: Character | None = None
         self.asr: ParaformerAsr | None = None
-        self.llm = GlmChat(settings.glm_api_key, settings.llm_model)
+        self.llm = GlmChat(settings.llm_api_key, settings.llm_model, settings.llm_base_url)
         self.tts = CosyVoiceTts(settings.dashscope_api_key, settings.tts_model,
                                 settings.tts_rate)
         self.history: list[dict] = []
