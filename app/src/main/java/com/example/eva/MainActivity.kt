@@ -11,6 +11,11 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -18,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.webkit.WebViewAssetLoader
 import com.example.eva.voice.VoiceService
 import okhttp3.Call
 import okhttp3.Callback
@@ -28,7 +34,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONObject
 import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
+import kotlin.concurrent.thread
 
 /**
  * 聊天式主界面：
@@ -45,6 +53,8 @@ class MainActivity : Activity() {
     private lateinit var msgInput: EditText
     private lateinit var callBtn: Button
     private lateinit var hangBtn: Button
+    private lateinit var avatarView: WebView
+    private var avatarReady = false
     private var inCall = false
     private var micOn = true
 
@@ -53,7 +63,13 @@ class MainActivity : Activity() {
     private var playingBar: TextView? = null
     private var pendingTyped: String? = null
 
-    private companion object { const val MENU_SETTINGS = 1 }
+    private companion object {
+        const val MENU_SETTINGS = 1
+        // 占位 3D 模型（three-vrm 官方 VRM1 示例）：只为跑通形象管线，
+        // Eva 的专属模型做好后把设置里的 model_url 换掉即可。
+        const val MODEL_DEFAULT_URL =
+            "https://raw.githubusercontent.com/pixiv/three-vrm/dev/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -171,11 +187,45 @@ class MainActivity : Activity() {
             }
         }
 
+        // ---------- 3D 形象层（通话中显示在聊天区上方） ----------
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/avatar/model.vrm", ModelPathHandler())
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        avatarView = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            setBackgroundColor(Color.TRANSPARENT)
+            webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView, request: WebResourceRequest
+                ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+            }
+            addJavascriptInterface(AvatarBridge(), "AndroidBridge")
+            visibility = View.GONE
+            loadUrl("https://appassets.androidplatform.net/assets/avatar/index.html")
+        }
+        VoiceService.emotionListener = { e ->
+            runOnUiThread {
+                if (avatarReady) avatarView.evaluateJavascript(
+                    "window.setEmotion&&setEmotion('$e')", null)
+            }
+        }
+        VoiceService.amplitudeListener = { a ->
+            runOnUiThread {
+                if (avatarReady) avatarView.evaluateJavascript(
+                    "window.setAmplitude&&setAmplitude($a)", null)
+            }
+        }
+        ensureModel()
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(36, 24, 36, 24)
         }
         root.addView(statusView)
+        root.addView(avatarView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            (resources.displayMetrics.heightPixels * 0.42).toInt()))
         // 权重参数必须在 addView 时传，否则聊天区高度算错、把底部挤出屏幕
         root.addView(chatScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -354,6 +404,7 @@ class MainActivity : Activity() {
     private fun endCall() {
         stopService(Intent(this, VoiceService::class.java))
         inCall = false
+        avatarView.visibility = View.GONE
         hangBtn.visibility = View.GONE
         callBtn.visibility = View.VISIBLE
         callBtn.text = "开始通话"
@@ -405,9 +456,55 @@ class MainActivity : Activity() {
                     micOn = true
                     callBtn.visibility = View.GONE
                     hangBtn.visibility = View.VISIBLE
+                    avatarView.visibility = View.VISIBLE
+                    ensureModel()
                     statusView.text = "通话中 · 麦克风开"
                 }
             }
         })
+    }
+
+    /** JS 形象层加载完模型后回调，之后才往里推表情/音量。 */
+    inner class AvatarBridge {
+        @JavascriptInterface
+        fun onModelReady() {
+            runOnUiThread { avatarReady = true }
+        }
+    }
+
+    /** 模型文件不打包进 APK（太大）：从本地缓存目录供数，没下好先回 404。 */
+    inner class ModelPathHandler : WebViewAssetLoader.PathHandler {
+        override fun handle(path: String): WebResourceResponse? {
+            val f = File(filesDir, "avatar/model.vrm")
+            if (!f.exists()) return WebResourceResponse(
+                "text/plain", null, 404, "Not Found", null, null)
+            return WebResourceResponse("model/gltf-binary", null, FileInputStream(f))
+        }
+    }
+
+    /** 模型没缓存时后台下载（设置里的 model_url 可换成 Eva 的专属模型）。 */
+    private fun ensureModel() {
+        val dir = File(filesDir, "avatar").apply { mkdirs() }
+        val target = File(dir, "model.vrm")
+        if (target.exists() && target.length() > 1_000_000) return
+        val url = (getSharedPreferences("eva_prefs", MODE_PRIVATE)
+            .getString("model_url", "") ?: "").trim().ifEmpty { MODEL_DEFAULT_URL }
+        thread(name = "eva-model-dl") {
+            try {
+                val req = Request.Builder().url(url).build()
+                OkHttpClient().newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use
+                    val tmp = File(dir, "model.vrm.tmp")
+                    resp.body?.byteStream()?.use { input ->
+                        tmp.outputStream().use { out -> input.copyTo(out) }
+                    }
+                    if (tmp.length() > 1_000_000 && tmp.renameTo(target)) {
+                        runOnUiThread { avatarView.reload() }
+                    } else tmp.delete()
+                }
+            } catch (e: Exception) {
+                // 下载失败不影响通话；形象页会自己重试并给出提示
+            }
+        }
     }
 }

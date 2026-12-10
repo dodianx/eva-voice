@@ -7,6 +7,7 @@ import android.media.audiofx.NoiseSuppressor
 import android.util.Log
 import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.thread
+import kotlin.math.sqrt
 
 /**
  * 音频引擎：麦克风采集（16kHz 上行）+ 语音播放（24kHz 下行）。
@@ -27,6 +28,9 @@ class AudioEngine(
 
     @Volatile private var recorder: AudioRecord? = null
     private var player: AudioTrack? = null
+
+    /** 播放音量回调（0..1，约每 120ms 一次）：供 3D 形象层做口型。 */
+    @Volatile var onAmplitude: ((Float) -> Unit)? = null
     @Volatile private var running = false
     @Volatile var micEnabled: Boolean = true
         private set
@@ -80,7 +84,28 @@ class AudioEngine(
         thread(name = "eva-play") {
             while (running) {
                 val chunk = playQueue.poll()
-                if (chunk != null) track.write(chunk, 0, chunk.size)
+                if (chunk != null) {
+                    // 分片写：每 ~120ms 算一次播放音量，推给形象层做口型
+                    var off = 0
+                    while (off < chunk.size) {
+                        val n = minOf(5760, chunk.size - off)
+                        track.write(chunk, off, n)
+                        onAmplitude?.let { cb ->
+                            var sum = 0.0
+                            var i = off
+                            while (i + 1 < off + n) {
+                                val s = (chunk[i].toInt() and 0xff) or
+                                    ((chunk[i + 1].toInt() and 0xff) shl 8)
+                                val v = s.toShort().toDouble()
+                                sum += v * v
+                                i += 2
+                            }
+                            val rms = sqrt(sum / (n / 2)) / 32768.0
+                            cb((rms * 3.0).coerceIn(0.0, 1.0).toFloat())
+                        }
+                        off += n
+                    }
+                }
                 else Thread.sleep(10)
             }
         }

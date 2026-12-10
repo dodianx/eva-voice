@@ -36,6 +36,7 @@ class VoiceService : Service() {
         val baseUrl = intent?.getStringExtra(EXTRA_BASE_URL).orEmpty()
 
         val eng = AudioEngine(onMicFrame = { frame -> client?.sendAudio(frame) })
+        eng.onAmplitude = { a -> amplitudeListener?.invoke(a) }
         engine = eng
         activeEngine = eng
         client = VoiceRelayClient(baseUrl, { token }, object : VoiceRelayClient.Listener {
@@ -48,7 +49,9 @@ class VoiceService : Service() {
                 eng.interruptPlayback()
                 finalizeReply()
             }
-            override fun onEmotion(emotion: String) { /* 形象层未做，忽略 */ }
+            override fun onEmotion(emotion: String) {
+                emotionListener?.invoke(emotion)
+            }
             override fun onState(state: String) {
                 // 回复结束（回到 listening）或新回复开始（thinking）时结算语音条
                 if (state == "listening" || state == "thinking") finalizeReply()
@@ -134,6 +137,12 @@ class VoiceService : Service() {
 
         /** 整段回复回调：(文字稿, WAV 文件路径, 时长秒) -> UI 层生成语音条。 */
         @Volatile var chatListener: ((String, String, Double) -> Unit)? = null
+
+        /** 情绪回调：后端 emotion 事件 -> 3D 形象层切换表情。 */
+        @Volatile var emotionListener: ((String) -> Unit)? = null
+
+        /** 播放音量回调：(0..1) -> 3D 形象层做口型。 */
+        @Volatile var amplitudeListener: ((Float) -> Unit)? = null
 
         /** 当前通话的音频引擎（供 UI 开关麦克风）。 */
         @Volatile var activeEngine: AudioEngine? = null

@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.eva"
         minSdk = 26
         targetSdk = 34
-        versionCode = 17
-        versionName = "1.7"
+        versionCode = 18
+        versionName = "2.0"
     }
 
     buildTypes {
@@ -31,4 +31,5 @@ android {
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("androidx.webkit:webkit:1.10.0")
 }
