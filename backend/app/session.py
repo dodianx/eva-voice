@@ -21,7 +21,7 @@ import logging
 
 from starlette.websockets import WebSocket
 
-from .characters import build_instructions, get_character
+from .characters import build_instructions, get_character, persona_for
 from .config import Settings
 from .glm_client import GlmRealtimeClient
 from .memory import memory_store
@@ -53,8 +53,11 @@ class CallSession:
 
         self.glm = GlmRealtimeClient(self.cfg.glm_ws_url, self.cfg.glm_api_key,
                                      self.cfg.glm_model, self.cfg.input_sample_rate)
-        await self.glm.connect(build_instructions(character, memory),
-                               character.voice or self.cfg.glm_voice)
+        await self.glm.connect(
+            build_instructions(character, memory,
+                               persona_for(character, self.user_id,
+                                           self.cfg.owner_user_id)),
+            character.voice or self.cfg.glm_voice)
         await self.phone.send_json({
             "type": "ready", "character": character.name,
             "input": {"format": "pcm16", "sample_rate": self.cfg.input_sample_rate},
