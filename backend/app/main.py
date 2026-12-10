@@ -36,6 +36,13 @@ async def auth_token(request: Request):
     user_id = str(body.get("user_id") or "").strip()
     if not user_id:
         return JSONResponse({"detail": "user_id required"}, status_code=400)
+    # 分享版门槛：主人免码；客人必须带对邀请码。服务器没配 INVITE_CODE
+    # 时客人一律拒绝（宁可关门，不开无门槛的口子烧主人的 API 额度）。
+    if user_id != settings.owner_user_id:
+        code = str(body.get("invite_code") or "").strip()
+        if not settings.invite_code or code != settings.invite_code:
+            return JSONResponse({"detail": "邀请码不对或未填写"},
+                                status_code=403)
     return JSONResponse({"token": issue_token(user_id, settings.jwt_secret),
                          "token_type": "Bearer"})
 
