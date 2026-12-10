@@ -70,6 +70,9 @@ class Settings:
     # （自然与利落的折中）。.env TTS_RATE 可调，注意服务器 .env 里若写了
     # TTS_RATE 会覆盖此默认值。
     tts_rate: float = field(default_factory=lambda: float(_env("TTS_RATE", "1.25")))
+    # 语速归一化：把每段合成的语速拉回本通话的参考线，治"时快时慢"。
+    pace_normalize: bool = field(
+        default_factory=lambda: _env("PACE_NORMALIZE", "1") not in ("0", "false", "no"))
     glm_ws_url: str = field(default_factory=lambda: _env(
         "GLM_WS_URL", "wss://open.bigmodel.cn/api/paas/v4/realtime"))
     glm_model: str = field(default_factory=lambda: _env("GLM_MODEL", "glm-realtime-flash"))

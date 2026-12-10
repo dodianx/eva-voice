@@ -12,7 +12,9 @@ import asyncio
 import json
 import logging
 import re
+import sys
 import time
+from array import array
 from datetime import datetime
 
 from starlette.websockets import WebSocket
@@ -121,6 +123,40 @@ def _clean(text: str) -> str:
     return _NOISE.sub("", text).strip()
 
 
+_PUNCT = set("，。！？、；：·…—「」『』（）【】《》,.!?;:\"'()[]{}<>*#`~ \t\r\n")
+
+
+def _spoken_chars(text: str) -> int:
+    """能出声的字数（去掉标点空白），算语速用。"""
+    return sum(1 for ch in text if ch not in _PUNCT)
+
+
+def _resample_pcm(pcm: bytes, ratio: float) -> bytes:
+    """把 PCM16 音频按 ratio 变速（>1 拉长=放慢，<1 缩短=加快），线性插值。
+
+    语速归一化专用：只做 ±14% 以内的小修正，音高偏移基本听不出来。
+    """
+    src = array("h")
+    src.frombytes(pcm)
+    if sys.byteorder != "little":
+        src.byteswap()
+    n = len(src)
+    if n < 2:
+        return pcm
+    out_len = max(2, int(n * ratio))
+    out = array("h", bytes(2 * out_len))
+    for i in range(out_len):
+        pos = i / ratio
+        j = int(pos)
+        frac = pos - j
+        a = src[j]
+        b = src[j + 1] if j + 1 < n else a
+        out[i] = int(a + (b - a) * frac)
+    if sys.byteorder != "little":
+        out.byteswap()
+    return out.tobytes()
+
+
 class CascadeSession:
     def __init__(self, phone: WebSocket, settings: Settings, auth_user_id: str = ""):
         self.phone, self.cfg = phone, settings
@@ -151,6 +187,7 @@ class CascadeSession:
         self._emotion_sent = False  # 本轮是否已向手机发过 emotion（级联无 set_emotion，见 _speak）
         self._seg_ok = 0    # 本轮成功合成的段数（_reply 每轮重置）
         self._seg_fail = 0  # 本轮合成失败被跳过的段数
+        self._pace_ref: float | None = None  # 本通话的语速参考（字/秒），归一化用
 
     async def _state_to(self, state: str) -> None:
         if state != self._state:
@@ -567,11 +604,33 @@ class CascadeSession:
             return None
         return text, pcm
 
+    def _normalize_pace(self, text: str, pcm: bytes) -> bytes:
+        """语速归一化：CosyVoice 每段独立合成、语速各不相同，这是
+        "时快时慢"听感的根源。以本通话的语速参考（字/秒，随每段实测
+        慢跟随更新）为准，把偏离的段落重采样拉回；单段修正封顶 ±14%，
+        偏离 4% 以内不动，免得把本来均匀的段落也搅了。"""
+        dur = len(pcm) / 2 / self.cfg.output_sample_rate
+        n = _spoken_chars(text)
+        if dur < 0.3 or n < 4:
+            return pcm
+        cps = n / dur
+        ref = self._pace_ref
+        if ref is None:
+            self._pace_ref = cps
+            return pcm
+        self._pace_ref = ref * 0.75 + cps * 0.25
+        ratio = max(0.88, min(1.14, cps / ref))
+        if abs(ratio - 1.0) < 0.04:
+            return pcm
+        return _resample_pcm(pcm, ratio)
+
     async def _play(self, item) -> None:
         if item is None:
             return
         self._seg_ok += 1
         text, pcm = item
+        if self.cfg.pace_normalize:
+            pcm = self._normalize_pace(text, pcm)
         if not self._emotion_sent:
             # 级联没有 set_emotion 工具调用：按本轮首段内容推断一次情绪，
             # 赶在首段音频之前发（结论见文件头注释），整轮只发这一次。
