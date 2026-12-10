@@ -18,7 +18,7 @@ from datetime import datetime
 from starlette.websockets import WebSocket
 
 from .asr_client import ParaformerAsr
-from .characters import Character, get_character
+from .characters import Character, get_character, persona_for
 from .config import Settings
 from .llm_client import GlmChat
 from .memory import memory_store
@@ -323,7 +323,8 @@ class CascadeSession:
                 pass
 
     def _system_prompt(self) -> str:
-        prompt = (self.character.persona +
+        prompt = (persona_for(self.character, self.user_id,
+                               self.cfg.owner_user_id) +
                   "你的回复会被语音合成朗读出来，务必口语化、简短自然，"
                   "不要用任何符号、列表或 Markdown。")
         now = datetime.now()
