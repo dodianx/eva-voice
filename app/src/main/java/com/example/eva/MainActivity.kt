@@ -82,17 +82,17 @@ class MainActivity : Activity() {
 
         statusView = TextView(this).apply {
             text = "未通话"
-            textSize = 12f
-            setTextColor(Color.parseColor("#888888"))
+            textSize = 15f
+            setTextColor(UiTheme.label2(this@MainActivity))
         }
 
         // ---------- 聊天区 ----------
         chatBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 24, 24, 24)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         chatScroll = ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#EDEDED"))
+            setBackgroundColor(UiTheme.bgGrouped(this@MainActivity))
             addView(chatBox)
         }
         // 恢复本地保存的聊天记录
@@ -106,8 +106,26 @@ class MainActivity : Activity() {
         }
 
         // ---------- 底部输入行 ----------
-        msgInput = EditText(this).apply { hint = "打字跟 Eva 说话…" }
-        val sendBtn = Button(this).apply { text = "发送" }
+        msgInput = EditText(this).apply {
+            hint = "打字跟 Eva 说话…"
+            textSize = 17f
+            setTextColor(UiTheme.label(this@MainActivity))
+            setHintTextColor(UiTheme.placeholder(this@MainActivity))
+            background = UiTheme.rounded(this@MainActivity,
+                UiTheme.fill2(this@MainActivity), 22)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            minHeight = dp(44)
+        }
+        val sendBtn = Button(this).apply {
+            text = "发送"
+            textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(UiTheme.accent(this@MainActivity))
+            background = null
+            minWidth = 0
+            minimumWidth = 0
+            setPadding(dp(12), 0, dp(4), 0)
+        }
         sendBtn.setOnClickListener {
             val text = msgInput.text.toString().trim()
             if (text.isEmpty()) return@setOnClickListener
@@ -120,7 +138,17 @@ class MainActivity : Activity() {
             ChatStore.append(this, ChatMsg("user", "text", text))
             msgInput.text.clear()
         }
-        val micBtn = Button(this).apply { text = "🎤 开" }
+        val micBtn = Button(this).apply {
+            text = "🎤 开"
+            textSize = 15f
+            setTextColor(UiTheme.label(this@MainActivity))
+            background = UiTheme.rounded(this@MainActivity,
+                UiTheme.fill2(this@MainActivity), 22)
+            minWidth = 0
+            minimumWidth = 0
+            minHeight = dp(44)
+            setPadding(dp(14), 0, dp(14), 0)
+        }
         micBtn.setOnClickListener {
             if (!inCall) {
                 Toast.makeText(this, "先开始通话", Toast.LENGTH_SHORT).show()
@@ -134,6 +162,8 @@ class MainActivity : Activity() {
         }
         val inputRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
             addView(msgInput, LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             addView(sendBtn)
@@ -143,12 +173,13 @@ class MainActivity : Activity() {
         // ---------- 通话按钮（底部大按钮） ----------
         callBtn = Button(this).apply {
             text = "开始通话"
-            textSize = 18f
+            textSize = 17f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            background = roundBg("#07C160")
+            background = roundBg(UiTheme.accentFill(this@MainActivity))
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 150).apply {
-                setMargins(0, 16, 0, 8)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56)).apply {
+                setMargins(0, dp(12), 0, dp(4))
             }
         }
         callBtn.setOnClickListener {
@@ -158,11 +189,12 @@ class MainActivity : Activity() {
         // ---------- 挂断键（通话中悬浮在屏幕右侧中部，避免底部大按钮误触） ----------
         hangBtn = Button(this).apply {
             text = "挂断"
-            textSize = 16f
+            textSize = 15f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#FA5151"))
+                setColor(UiTheme.destructive(this@MainActivity))
             }
             elevation = 14f
             visibility = View.GONE
@@ -192,7 +224,12 @@ class MainActivity : Activity() {
         // ---------- 3D 形象层 ----------
         // 启动时只放一个空容器：WebView 等真正开始通话时才懒加载创建，
         // 且创建失败只禁用形象、绝不连累 App 本体（v2.0 启动闪退的教训）。
-        avatarBox = FrameLayout(this).apply { visibility = View.GONE }
+        avatarBox = FrameLayout(this).apply {
+            visibility = View.GONE
+            background = UiTheme.rounded(this@MainActivity,
+                UiTheme.surface(this@MainActivity), 22)
+            clipToOutline = true
+        }
         VoiceService.emotionListener = { e ->
             runOnUiThread {
                 if (avatarReady) avatarView?.evaluateJavascript(
@@ -208,12 +245,27 @@ class MainActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(36, 24, 36, 24)
+            setBackgroundColor(UiTheme.bgGrouped(this@MainActivity))
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
-        root.addView(statusView)
+        // 页眉：大标题 Eva + 状态副行（HIG 的 Title 1 + Subhead 层级）
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(4), dp(4), dp(8))
+            addView(TextView(this@MainActivity).apply {
+                text = "Eva"
+                textSize = 28f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(UiTheme.label(this@MainActivity))
+            })
+            addView(statusView)
+        }
+        root.addView(header)
         root.addView(avatarBox, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            (resources.displayMetrics.heightPixels * 0.42).toInt()))
+            (resources.displayMetrics.heightPixels * 0.42).toInt()).apply {
+            setMargins(0, 0, 0, dp(12))
+        })
         // 权重参数必须在 addView 时传，否则聊天区高度算错、把底部挤出屏幕
         root.addView(chatScroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -222,9 +274,9 @@ class MainActivity : Activity() {
         // 挂断键悬浮在屏幕右侧中部，盖在聊天区之上
         val frame = FrameLayout(this)
         frame.addView(root)
-        frame.addView(hangBtn, FrameLayout.LayoutParams(170, 170).apply {
+        frame.addView(hangBtn, FrameLayout.LayoutParams(dp(60), dp(60)).apply {
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            rightMargin = 10
+            rightMargin = dp(12)
         })
         setContentView(frame)
     }
@@ -260,20 +312,20 @@ class MainActivity : Activity() {
 
     // ---------- 气泡 ----------
 
-    private fun roundBg(color: String): GradientDrawable = GradientDrawable().apply {
-        setColor(Color.parseColor(color))
-        cornerRadius = 40f
-    }
+    private fun dp(v: Int): Int = UiTheme.dp(this, v)
 
-    private fun bubbleBg(color: Int): GradientDrawable = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = 28f
-    }
+    /** 主按钮背景：accent 填充 + 14dp 圆角。 */
+    private fun roundBg(color: Int): GradientDrawable =
+        UiTheme.rounded(this, color, 14)
+
+    /** 气泡背景：22dp 大圆角（iMessage 式）。 */
+    private fun bubbleBg(color: Int): GradientDrawable =
+        UiTheme.rounded(this, color, 22)
 
     private fun row(gravity: Int): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         this.gravity = gravity
-        setPadding(0, 10, 0, 10)
+        setPadding(0, dp(4), 0, dp(4))
         layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     }
@@ -281,11 +333,11 @@ class MainActivity : Activity() {
     private fun addUserBubble(text: String) {
         val tv = TextView(this).apply {
             this.text = text
-            textSize = 16f
-            setTextColor(Color.BLACK)
-            background = bubbleBg(Color.parseColor("#95EC69"))
-            setPadding(30, 20, 30, 20)
-            maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            background = bubbleBg(UiTheme.accentFill(this@MainActivity))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            maxWidth = (resources.displayMetrics.widthPixels * 0.75).toInt()
         }
         chatBox.addView(row(Gravity.END).apply { addView(tv) })
         scrollToBottom()
@@ -294,11 +346,13 @@ class MainActivity : Activity() {
     private fun addEvaTextBubble(text: String) {
         val tv = TextView(this).apply {
             this.text = text
-            textSize = 16f
-            setTextColor(Color.BLACK)
-            background = bubbleBg(Color.WHITE)
-            setPadding(30, 20, 30, 20)
-            maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+            textSize = 17f
+            setTextColor(UiTheme.label(this@MainActivity))
+            background = UiTheme.roundedStroke(this@MainActivity,
+                UiTheme.surface(this@MainActivity), 22,
+                UiTheme.hairline(this@MainActivity))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            maxWidth = (resources.displayMetrics.widthPixels * 0.75).toInt()
         }
         chatBox.addView(row(Gravity.START).apply { addView(tv) })
         scrollToBottom()
@@ -308,11 +362,13 @@ class MainActivity : Activity() {
         val dur = maxOf(1, Math.round(seconds).toInt())
         val bar = TextView(this).apply {
             this.text = "▶  $dur″"
-            textSize = 16f
-            setTextColor(Color.BLACK)
-            background = bubbleBg(Color.WHITE)
-            setPadding(30, 20, 30, 20)
-            minWidth = (110 + dur * 14).coerceAtMost(560)
+            textSize = 17f
+            setTextColor(UiTheme.label(this@MainActivity))
+            background = UiTheme.roundedStroke(this@MainActivity,
+                UiTheme.surface(this@MainActivity), 22,
+                UiTheme.hairline(this@MainActivity))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            minWidth = (dp(70) + dp(dur * 8)).coerceAtMost(dp(300))
             setOnClickListener { togglePlay(wavPath, this) }
         }
         val col = LinearLayout(this).apply {
@@ -321,10 +377,10 @@ class MainActivity : Activity() {
             if (text.isNotBlank()) {
                 addView(TextView(this@MainActivity).apply {
                     this.text = text
-                    textSize = 12f
-                    setTextColor(Color.parseColor("#888888"))
-                    setPadding(12, 8, 12, 0)
-                    maxWidth = (resources.displayMetrics.widthPixels * 0.72).toInt()
+                    textSize = 13f
+                    setTextColor(UiTheme.label2(this@MainActivity))
+                    setPadding(dp(16), dp(6), dp(8), 0)
+                    maxWidth = (resources.displayMetrics.widthPixels * 0.75).toInt()
                 })
             }
         }
@@ -396,7 +452,7 @@ class MainActivity : Activity() {
         hangBtn.visibility = View.GONE
         callBtn.visibility = View.VISIBLE
         callBtn.text = "开始通话"
-        callBtn.background = roundBg("#07C160")
+        callBtn.background = roundBg(UiTheme.accentFill(this))
         statusView.text = "已挂断"
     }
 
