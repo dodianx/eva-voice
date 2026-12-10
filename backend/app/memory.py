@@ -30,6 +30,11 @@ class MemoryStore:
             "user_id TEXT PRIMARY KEY, summary TEXT NOT NULL DEFAULT '', "
             "upto_id INTEGER NOT NULL DEFAULT 0, updated_at REAL NOT NULL DEFAULT 0)"
         )
+        self._conn.execute(
+            "CREATE TABLE IF NOT EXISTS eva_mood ("
+            "user_id TEXT PRIMARY KEY, mood TEXT NOT NULL DEFAULT '', "
+            "note TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL DEFAULT 0)"
+        )
         self._conn.commit()
 
     async def load_summary(self, user_id: str) -> str:
@@ -87,6 +92,34 @@ class MemoryStore:
         if keep_recent > 0:
             rows = rows[:-keep_recent] if len(rows) > keep_recent else []
         return rows
+
+    async def last_turn_time(self, user_id: str) -> float | None:
+        """最近一轮对话的时间戳；从没聊过返回 None（给 Eva 算时间距离感）。"""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT MAX(ts) FROM turns WHERE user_id=?", (user_id,)
+            ).fetchone()
+        return row[0] if row and row[0] is not None else None
+
+    async def load_mood(self, user_id: str) -> tuple[str, str, float] | None:
+        """Eva 上次留下的心情 (mood, note, updated_at)；没有返回 None。"""
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT mood, note, updated_at FROM eva_mood WHERE user_id=?",
+                (user_id,),
+            ).fetchone()
+        return (row[0], row[1], row[2]) if row else None
+
+    async def save_mood(self, user_id: str, mood: str, note: str) -> None:
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO eva_mood (user_id, mood, note, updated_at) "
+                "VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET "
+                "mood=excluded.mood, note=excluded.note, "
+                "updated_at=excluded.updated_at",
+                (user_id, mood, note, time.time()),
+            )
+            self._conn.commit()
 
     async def save_turn(self, user_id: str, role: str, text: str) -> None:
         if not text.strip():
