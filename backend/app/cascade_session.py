@@ -14,6 +14,7 @@ import logging
 import re
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from starlette.websockets import WebSocket
 
@@ -25,6 +26,19 @@ from .memory import memory_store
 from .tts_client import CosyVoiceTts
 
 log = logging.getLogger("cascade")
+
+# Eva 的时间感一律按 Asia/Shanghai：服务器 Docker 容器默认 UTC，
+# 直接用本地时间会差 8 小时（实测早上 7 点多她说"夜深了"）。
+# slim 镜像没有时区数据，靠 requirements 里的 tzdata 包提供；
+# 万一还是拿不到就退回本地时间，别让 import 把服务带崩。
+try:
+    _TZ = ZoneInfo("Asia/Shanghai")
+except Exception:  # pragma: no cover
+    _TZ = None
+
+
+def _now() -> datetime:
+    return datetime.now(_TZ) if _TZ is not None else datetime.now()
 
 _SENTENCE_END = re.compile(r"[。！？!?；;\n]")
 _NOISE = re.compile(r"[*#`>_\[\]()（）「」『』]")
@@ -233,7 +247,7 @@ class CascadeSession:
         gap = (time.time() - last_ts) if last_ts else None
         if gap is not None:
             self.gap_text = _humanize_gap(gap)
-            self.last_chat_text = f"{datetime.fromtimestamp(last_ts):%m月%d日 %H:%M}"
+            self.last_chat_text = f"{datetime.fromtimestamp(last_ts, _TZ):%m月%d日 %H:%M}"
         await self._init_mood(gap)
 
         self.asr = ParaformerAsr(self.cfg.dashscope_api_key)
@@ -349,7 +363,7 @@ class CascadeSession:
 
     async def _init_mood(self, gap: float | None) -> None:
         """Eva 自己的心情：时段底色 + 上次留下的余温 + 太久没见的想念。"""
-        mood, note = _base_mood(datetime.now().hour)
+        mood, note = _base_mood(_now().hour)
         saved = await memory_store.load_mood(self.user_id)
         if saved:
             s_mood, s_note, s_ts = saved
@@ -388,9 +402,14 @@ class CascadeSession:
     def _system_prompt(self) -> str:
         prompt = (persona_for(self.character, self.user_id,
                                self.cfg.owner_user_id) +
-                  "你的回复会被语音合成朗读出来，务必口语化、简短自然，"
+                  "你的回复会被语音合成朗读出来，必须像真人聊天一样口语化："
+                  "每轮最多两三句、尽量不超过 60 个字；绝对不要分点、编号、"
+                  "罗列（不要说“第一、第二”，不要说“有几个亮点”然后一条条"
+                  "念），想说几个方面就先挑最重要的一个聊，他追问再说下一个；"
+                  "被问到知识类问题，先用一两句人话给个结论，别背百科、别念"
+                  "说明书；不确定、不知道的事就直说不确定，绝对不许编造。"
                   "不要用任何符号、列表或 Markdown。")
-        now = datetime.now()
+        now = _now()
         prompt += (f"\n现在是{now:%H}点{now:%M}分，聊天时可以自然地结合时间"
                    "（比如夜深了提醒他早点休息、饭点聊聊吃的），但别每句都提。")
         if self.gap_text:
@@ -438,7 +457,7 @@ class CascadeSession:
                  "每条一行，总字数不超过 600 字；只输出记忆正文，不要解释。\n\n"
                  f"【已有记忆】\n{summary or '（暂无）'}\n\n"
                  f"【新的对话片段】\n{convo}"},
-            ])
+            ], max_tokens=800)  # 总结要写到 600 字，单独放大上限
             new_summary = (new_summary or "").strip()[:2000]
             if not new_summary:
                 return
