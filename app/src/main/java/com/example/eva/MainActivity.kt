@@ -53,8 +53,10 @@ class MainActivity : Activity() {
     private lateinit var msgInput: EditText
     private lateinit var callBtn: Button
     private lateinit var hangBtn: Button
-    private lateinit var avatarView: WebView
+    private var avatarView: WebView? = null
+    private lateinit var avatarBox: FrameLayout
     private var avatarReady = false
+    private var avatarBroken = false
     private var inCall = false
     private var micOn = true
 
@@ -187,43 +189,29 @@ class MainActivity : Activity() {
             }
         }
 
-        // ---------- 3D 形象层（通话中显示在聊天区上方） ----------
-        val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/avatar/model.vrm", ModelPathHandler())
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
-            .build()
-        avatarView = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            setBackgroundColor(Color.TRANSPARENT)
-            webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView, request: WebResourceRequest
-                ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
-            }
-            addJavascriptInterface(AvatarBridge(), "AndroidBridge")
-            visibility = View.GONE
-            loadUrl("https://appassets.androidplatform.net/assets/avatar/index.html")
-        }
+        // ---------- 3D 形象层 ----------
+        // 启动时只放一个空容器：WebView 等真正开始通话时才懒加载创建，
+        // 且创建失败只禁用形象、绝不连累 App 本体（v2.0 启动闪退的教训）。
+        avatarBox = FrameLayout(this).apply { visibility = View.GONE }
         VoiceService.emotionListener = { e ->
             runOnUiThread {
-                if (avatarReady) avatarView.evaluateJavascript(
+                if (avatarReady) avatarView?.evaluateJavascript(
                     "window.setEmotion&&setEmotion('$e')", null)
             }
         }
         VoiceService.amplitudeListener = { a ->
             runOnUiThread {
-                if (avatarReady) avatarView.evaluateJavascript(
+                if (avatarReady) avatarView?.evaluateJavascript(
                     "window.setAmplitude&&setAmplitude($a)", null)
             }
         }
-        ensureModel()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(36, 24, 36, 24)
         }
         root.addView(statusView)
-        root.addView(avatarView, LinearLayout.LayoutParams(
+        root.addView(avatarBox, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             (resources.displayMetrics.heightPixels * 0.42).toInt()))
         // 权重参数必须在 addView 时传，否则聊天区高度算错、把底部挤出屏幕
@@ -404,7 +392,7 @@ class MainActivity : Activity() {
     private fun endCall() {
         stopService(Intent(this, VoiceService::class.java))
         inCall = false
-        avatarView.visibility = View.GONE
+        avatarBox.visibility = View.GONE
         hangBtn.visibility = View.GONE
         callBtn.visibility = View.VISIBLE
         callBtn.text = "开始通话"
@@ -456,8 +444,7 @@ class MainActivity : Activity() {
                     micOn = true
                     callBtn.visibility = View.GONE
                     hangBtn.visibility = View.VISIBLE
-                    avatarView.visibility = View.VISIBLE
-                    ensureModel()
+                    showAvatar()
                     statusView.text = "通话中 · 麦克风开"
                 }
             }
@@ -482,6 +469,44 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * 通话开始时显示形象层：WebView 到这时才创建（懒加载），
+     * 任何异常都只禁用形象、通话照常，绝不让形象层把 App 带崩。
+     */
+    private fun showAvatar() {
+        if (avatarBroken) return
+        if (avatarView == null) {
+            try {
+                val assetLoader = WebViewAssetLoader.Builder()
+                    .addPathHandler("/assets/avatar/model.vrm", ModelPathHandler())
+                    .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+                    .build()
+                val wv = WebView(this).apply {
+                    settings.javaScriptEnabled = true
+                    setBackgroundColor(Color.TRANSPARENT)
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldInterceptRequest(
+                            view: WebView, request: WebResourceRequest
+                        ): WebResourceResponse? =
+                            assetLoader.shouldInterceptRequest(request.url)
+                    }
+                    addJavascriptInterface(AvatarBridge(), "AndroidBridge")
+                    loadUrl("https://appassets.androidplatform.net/assets/avatar/index.html")
+                }
+                avatarView = wv
+                avatarBox.addView(wv, FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT))
+            } catch (t: Throwable) {
+                avatarBroken = true
+                avatarBox.visibility = View.GONE
+                return
+            }
+        }
+        avatarBox.visibility = View.VISIBLE
+        ensureModel()
+    }
+
     /** 模型没缓存时后台下载（设置里的 model_url 可换成 Eva 的专属模型）。 */
     private fun ensureModel() {
         val dir = File(filesDir, "avatar").apply { mkdirs() }
@@ -499,7 +524,7 @@ class MainActivity : Activity() {
                         tmp.outputStream().use { out -> input.copyTo(out) }
                     }
                     if (tmp.length() > 1_000_000 && tmp.renameTo(target)) {
-                        runOnUiThread { avatarView.reload() }
+                        runOnUiThread { avatarView?.let { v -> runCatching { v.reload() } } }
                     } else tmp.delete()
                 }
             } catch (e: Exception) {
