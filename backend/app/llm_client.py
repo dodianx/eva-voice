@@ -15,11 +15,18 @@ import requests
 
 
 class GlmChat:
-    URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+    """OpenAI 兼容 chat completions 客户端（类名沿用历史）。
 
-    def __init__(self, api_key: str, model: str = "glm-4-flash"):
+    供应商由 config 的 llm_base_url / llm_api_key / llm_model 决定：
+    智谱 GLM-4-Flash（默认）或 DeepSeek deepseek-chat（2026-12-11 切换）。
+    两家请求/流式 SSE 格式一致，故同一套代码通用。
+    """
+
+    def __init__(self, api_key: str, model: str = "glm-4-flash",
+                 url: str = "https://open.bigmodel.cn/api/paas/v4/chat/completions"):
         self.api_key = api_key
         self.model = model
+        self.url = url
         self.session = requests.Session()  # 连接复用，省去每次 TLS 握手
 
     async def complete(self, messages: list[dict]) -> str:
@@ -33,7 +40,7 @@ class GlmChat:
 
     def _complete_sync(self, messages: list[dict]) -> str:
         resp = self.session.post(
-            self.URL,
+            self.url,
             json={"model": self.model, "messages": messages,
                   "temperature": 0.8, "max_tokens": 300},
             headers={"Authorization": f"Bearer {self.api_key}"},
@@ -50,7 +57,7 @@ class GlmChat:
         def _produce():
             try:
                 with self.session.post(
-                    self.URL,
+                    self.url,
                     json={"model": self.model, "messages": messages,
                           "temperature": 0.8, "max_tokens": 300,
                           "stream": True},
