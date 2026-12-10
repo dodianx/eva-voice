@@ -16,6 +16,7 @@ class SettingsActivity : Activity() {
 
     private lateinit var urlInput: EditText
     private lateinit var userInput: EditText
+    private lateinit var inviteInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +29,10 @@ class SettingsActivity : Activity() {
         userInput = EditText(this).apply {
             hint = "用户ID"
             setText(prefs.getString("user_id", "u1"))
+        }
+        inviteInput = EditText(this).apply {
+            hint = "邀请码（别人分享给你的才需要填）"
+            setText(prefs.getString("invite_code", ""))
         }
         val saveBtn = Button(this).apply { text = "保存" }
         saveBtn.setOnClickListener { save(); finish() }
@@ -55,6 +60,8 @@ class SettingsActivity : Activity() {
             addView(urlInput)
             addView(TextView(this@SettingsActivity).apply { text = "用户 ID" })
             addView(userInput)
+            addView(TextView(this@SettingsActivity).apply { text = "邀请码" })
+            addView(inviteInput)
             addView(saveBtn)
             addView(TextView(this@SettingsActivity).apply {
                 text = ""; setPadding(0, 32, 0, 0)
@@ -69,19 +76,21 @@ class SettingsActivity : Activity() {
     }
 
     private fun save() {
-        getSharedPreferences("eva_prefs", MODE_PRIVATE).edit()
-            .putString("base_url", urlInput.text.toString().trim())
-            .putString("user_id", userInput.text.toString().trim())
-            .apply()
+        persist()
         Toast.makeText(this, "已保存", Toast.LENGTH_SHORT).show()
     }
 
     override fun onPause() {
         super.onPause()
         // 顺手保存，避免改了地址忘了点保存
+        persist()
+    }
+
+    private fun persist() {
         getSharedPreferences("eva_prefs", MODE_PRIVATE).edit()
             .putString("base_url", urlInput.text.toString().trim())
             .putString("user_id", userInput.text.toString().trim())
+            .putString("invite_code", inviteInput.text.toString().trim())
             .apply()
     }
 }
