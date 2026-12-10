@@ -372,7 +372,10 @@ class MainActivity : Activity() {
         }
         statusView.text = "正在换取令牌…"
         val httpBase = base.replaceFirst("ws://", "http://").replaceFirst("wss://", "https://")
-        val body = JSONObject().put("user_id", userId)
+        val invite = (prefs.getString("invite_code", "") ?: "").trim()
+        val bodyJson = JSONObject().put("user_id", userId)
+        if (invite.isNotEmpty()) bodyJson.put("invite_code", invite)
+        val body = bodyJson
             .toString().toRequestBody("application/json".toMediaType())
         val req = Request.Builder().url("$httpBase/auth/token").post(body).build()
         OkHttpClient().newCall(req).enqueue(object : Callback {
@@ -383,10 +386,13 @@ class MainActivity : Activity() {
             }
 
             override fun onResponse(call: Call, response: Response) {
-                val token = JSONObject(response.body?.string().orEmpty()).optString("token")
+                val respJson = JSONObject(response.body?.string().orEmpty())
+                val token = respJson.optString("token")
+                val detail = respJson.optString("detail")
                 runOnUiThread {
                     if (token.isEmpty()) {
-                        statusView.text = "换票失败：后端没返回 token"
+                        statusView.text = if (detail.isNotEmpty()) "换票失败：$detail"
+                            else "换票失败：后端没返回 token"
                         return@runOnUiThread
                     }
                     val intent = Intent(this@MainActivity, VoiceService::class.java).apply {
