@@ -10,7 +10,7 @@ import math
 from array import array
 from types import SimpleNamespace
 
-from app.cascade_session import CascadeSession, _resample_pcm, _spoken_chars
+from app.cascade_session import CascadeSession, _spoken_chars, _stretch_pcm
 
 
 def _pcm(seconds: float, rate: int = 24000) -> bytes:
@@ -26,10 +26,22 @@ def _session():
     return s
 
 
-def test_resample_scales_duration():
+def test_stretch_scales_duration():
     pcm = _pcm(1.0)
-    assert abs(len(_resample_pcm(pcm, 1.1)) / len(pcm) - 1.1) < 0.01
-    assert abs(len(_resample_pcm(pcm, 0.9)) / len(pcm) - 0.9) < 0.01
+    assert abs(len(_stretch_pcm(pcm, 1.1)) / len(pcm) - 1.1) < 0.05
+    assert abs(len(_stretch_pcm(pcm, 0.9)) / len(pcm) - 0.9) < 0.05
+
+
+def test_stretch_keeps_pitch():
+    # 220Hz 正弦拉长 14%：过零率估出的音高应基本不变（重采样版会掉到约 193Hz）
+    out = _stretch_pcm(_pcm(1.0), 1.14)
+    a = array("h")
+    a.frombytes(out)
+    mid = a[len(a) // 4: len(a) * 3 // 4]
+    crossings = sum(1 for i in range(1, len(mid))
+                    if (mid[i - 1] < 0) != (mid[i] < 0))
+    freq = crossings / 2 / (len(mid) / 24000)
+    assert abs(freq - 220) / 220 < 0.06
 
 
 def test_spoken_chars_skips_punctuation():

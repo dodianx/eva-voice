@@ -12,9 +12,7 @@ import asyncio
 import json
 import logging
 import re
-import sys
 import time
-from array import array
 from datetime import datetime
 
 from starlette.websockets import WebSocket
@@ -131,30 +129,58 @@ def _spoken_chars(text: str) -> int:
     return sum(1 for ch in text if ch not in _PUNCT)
 
 
-def _resample_pcm(pcm: bytes, ratio: float) -> bytes:
-    """把 PCM16 音频按 ratio 变速（>1 拉长=放慢，<1 缩短=加快），线性插值。
+def _stretch_pcm(pcm: bytes, ratio: float) -> bytes:
+    """WSOLA 变速不变调：ratio>1 拉长放慢、<1 缩短加快，音高基本不变。
 
-    语速归一化专用：只做 ±14% 以内的小修正，音高偏移基本听不出来。
+    第一版归一化用简单重采样，连音调一起变（快了变尖、慢了变粗），
+    段与段之间听着像换了嗓子——用户实测反馈"声音变来变去"。WSOLA 在
+    波形最相似的位置拼接分析帧，只改时长不改音高；修正幅度在 ±14%
+    以内，质量足够。numpy 在函数内导入，缺包时上层会跳过归一化。
     """
-    src = array("h")
-    src.frombytes(pcm)
-    if sys.byteorder != "little":
-        src.byteswap()
-    n = len(src)
-    if n < 2:
+    import numpy as np
+
+    x = np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
+    n = len(x)
+    if n < 2048 or abs(ratio - 1.0) < 0.01:
         return pcm
-    out_len = max(2, int(n * ratio))
-    out = array("h", bytes(2 * out_len))
-    for i in range(out_len):
-        pos = i / ratio
-        j = int(pos)
-        frac = pos - j
-        a = src[j]
-        b = src[j + 1] if j + 1 < n else a
-        out[i] = int(a + (b - a) * frac)
-    if sys.byteorder != "little":
-        out.byteswap()
-    return out.tobytes()
+    W, Hs = 512, 128            # 窗长 ~21ms、合成跳距 ~5ms
+    Ha = Hs / ratio             # 分析跳距
+    L = W - Hs                  # 帧间重叠长度
+    tol = W // 2
+    win = np.hanning(W).astype(np.float32)
+    target_len = int(n * ratio)
+    y = np.zeros(target_len + W, dtype=np.float32)
+    wsum = np.zeros(target_len + W, dtype=np.float32)
+    covered = 0
+    m = 0
+    while True:
+        out_pos = m * Hs
+        if out_pos + W > len(y):
+            break
+        nominal = int(round(m * Ha))
+        if m > 0 and nominal >= n - W:
+            break
+        if m == 0:
+            s = max(0, min(nominal, n - W))
+        else:
+            lo = max(0, nominal - tol)
+            hi = min(n - W, nominal + tol)
+            if hi < lo:
+                break
+            target = y[out_pos:out_pos + L]
+            cands = np.lib.stride_tricks.sliding_window_view(x[lo:hi + L], L)
+            s = lo + int(np.argmax(cands @ target))
+        y[out_pos:out_pos + W] += x[s:s + W] * win
+        wsum[out_pos:out_pos + W] += win
+        covered = out_pos + W
+        m += 1
+    if covered == 0:
+        return pcm
+    out = y[:covered]
+    w = wsum[:covered]
+    nz = w > 1e-8
+    out[nz] /= w[nz]
+    return np.clip(out, -32768, 32767).astype(np.int16).tobytes()
 
 
 class CascadeSession:
@@ -607,8 +633,8 @@ class CascadeSession:
     def _normalize_pace(self, text: str, pcm: bytes) -> bytes:
         """语速归一化：CosyVoice 每段独立合成、语速各不相同，这是
         "时快时慢"听感的根源。以本通话的语速参考（字/秒，随每段实测
-        慢跟随更新）为准，把偏离的段落重采样拉回；单段修正封顶 ±14%，
-        偏离 4% 以内不动，免得把本来均匀的段落也搅了。"""
+        慢跟随更新）为准，把偏离的段落用 WSOLA 变速不变调拉回；单段
+        修正封顶 ±14%，偏离 4% 以内不动，免得把本来均匀的段落也搅了。"""
         dur = len(pcm) / 2 / self.cfg.output_sample_rate
         n = _spoken_chars(text)
         if dur < 0.3 or n < 4:
@@ -622,7 +648,11 @@ class CascadeSession:
         ratio = max(0.88, min(1.14, cps / ref))
         if abs(ratio - 1.0) < 0.04:
             return pcm
-        return _resample_pcm(pcm, ratio)
+        try:
+            return _stretch_pcm(pcm, ratio)
+        except Exception:
+            log.warning("pace stretch failed, segment played as-is", exc_info=True)
+            return pcm
 
     async def _play(self, item) -> None:
         if item is None:
