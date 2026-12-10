@@ -78,6 +78,10 @@ class Settings:
     app_token: str = field(default_factory=lambda: _env("APP_TOKEN", "dev-token"))
     # JWT 签名密钥（上线必须改成随机长串，并通过 .env 注入）
     jwt_secret: str = field(default_factory=lambda: _env("JWT_SECRET", "dev-secret-change-me"))
+    # 分享版：主人 user_id 不需要邀请码；其他 ID 换票时必须带对 INVITE_CODE。
+    # INVITE_CODE 留空 = 还没开启分享，非主人 ID 一律拒绝换票（防陌生人白嫖额度）。
+    owner_user_id: str = field(default_factory=lambda: _env("OWNER_USER_ID", "u1"))
+    invite_code: str = field(default_factory=lambda: _env("INVITE_CODE", ""))
     # 单个用户同时只允许 1 路通话（防滥用/控成本），全局上限防打爆
     max_sessions_per_user: int = 1
     max_sessions_total: int = 50
